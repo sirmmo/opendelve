@@ -6,6 +6,7 @@ import { importOPD, exportOPD, isOPD } from './opd.js';
 import { toGeoJSON } from './geojson.js';
 import * as R from './rules.js';
 import { PIECES, ROOMS, STYLES, COMBOS, HOMES } from './pieces.js';
+import { keepForOffline } from './install.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -1130,6 +1131,7 @@ async function boot() {
   else startGame(urlSeed || randomSeed(), mode);
   $('loading').hidden = true;
   window.WavedashHook?.ready(); // on Wavedash: loaded, show the game
+  keepForOffline(); // installed as an app: every model is kept for playing offline
   $('hud').hidden = false;
   insets();
   view.shift = view.shiftGoal;

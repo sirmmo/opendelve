@@ -6,6 +6,14 @@
 <title>OpenDelve</title>
 <meta name="description" content="Dig a dungeon one piece at a time.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='4' fill='%23574a78' stroke='%23221b2e' stroke-width='2'/%3E%3Cpath d='M10 27V15a6 6 0 0 1 12 0v12z' fill='%23e38b4a' stroke='%23221b2e' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1724">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OpenDelve">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="js/wavedash.js"></script>
@@ -109,8 +117,10 @@
       <div><b>Adventure</b> · from the menu: explore a dungeon in the dark and clear it of monsters · <kbd>Space</kbd>, a click or the sword button to strike · chests give gold and every heart back</div>
       <div><b>Walk</b> · the walking figure (or <kbd>V</kbd>) puts an adventurer at the foot of the stairs · <kbd>WASD</kbd> or a thumb to walk, <kbd>Shift</kbd> to run · climb the stairs, or <kbd>Esc</kbd>, to dig again</div>
       <div><b>Sandbox</b> · click or tap a piece in the tray · <kbd>[</kbd> <kbd>]</kbd> previous and next piece · <kbd>T</kbd> stone or cave</div>
+      <div><b>As an app</b> · menu → <i>Install the app</i>, or on an iPhone Share → <i>Add to Home Screen</i> · then it plays offline</div>
     </div>
     <button class="btn" id="bHelpClose">Start digging</button>
+    <div class="install-slot" data-button="btn alt" data-note="Its own window and icon, and it plays offline"></div>
     <p class="credits">Models: Modular Dungeon Kit, Modular Cave Kit, Mini Dungeon, Graveyard Kit and Nature Kit by Kenney, Dungeon Pack by Kay Lousberg, Ultimate Modular Ruins Pack by Quaternius (all CC0). Code: GPL-3.0.</p>
   </div>
 </div>
@@ -141,6 +151,7 @@
     <button class="btn alt" id="bGeo">Download map (GeoJSON)</button>
     <p class="hint">Make a map at <a href="https://watabou.github.io/one-page-dungeon/" target="_blank" rel="noopener">One Page Dungeon</a>, press <kbd>J</kbd> there to save its JSON, then import it here (or drop the file on the page) and dig on from its entrance.</p>
     <input type="file" id="fileOPD" accept=".json,application/json" hidden>
+    <div class="install-slot" data-button="btn alt" data-note="Its own window and icon, and it plays offline"></div>
     <p class="best">Best glory: <b id="best">0</b></p>
     <button class="btn ghost" id="bMenuClose">Back</button>
   </div>

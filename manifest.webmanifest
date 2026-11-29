@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "OpenDelve",
+  "short_name": "OpenDelve",
+  "description": "Dig a dungeon one piece at a time, then walk it, or clear it of monsters on an adventure.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1b1724",
+  "theme_color": "#1b1724",
+  "categories": ["games", "strategy", "puzzle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

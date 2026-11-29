@@ -5,6 +5,14 @@ and rooms one piece at a time, door against door, and dig as deep as your pieces
 
 **Play:** https://sirmmo.github.io/opendelve/
 
+## Install it
+
+OpenDelve installs as an app, in its own window with its own icon: in Chrome or Edge (Android,
+Windows, macOS, Linux) choose *Install the app* in the menu (or on the first help sheet), or the
+browser's install icon; on an iPhone or iPad, open it in Safari and tap Share › Add to Home Screen.
+Once it has loaded it plays offline, all of it: digging, walking, adventures, the sandbox and map
+import and export. A new version is picked up on the next start with a connection.
+
 A sibling of [OpenDorf](https://github.com/sirmmo/opendorf): the same seeded, pure rules
 engine and three.js view, on a square grid with pieces that cover several cells.
 
@@ -158,6 +166,7 @@ node tools/balance.mjs 1 2 3      # greedy games per seed: length, score, rooms
 | `js/adventure.js` | Adventures, the pure part: digging one from a seed, who lives where, the hearts, reach and speed of everyone |
 | `js/fight.js` | Adventures in 3D: the monsters (animated, chasing along a distance map of the floor), the sword, chests and groves, the dark over unseen rooms |
 | `js/main.js` | Input, HUD, sandbox tray, walking and adventure controls, saving, undo, file import and downloads |
+| `manifest.webmanifest`, `sw.js`, `icons/`, `js/install.js` | Installing as an app and playing offline: the service worker caches the game (code network first, models cache first), registered only in the top window over http(s); the Pages workflow stamps it with the commit, and the Wavedash and itch.io builds leave it out |
 | `tools/ports.py` | Measures each Kenney piece's footprint and doors from its mesh (`tools/glb.py` reads GLB) |
 | `models/` | The models the game uses: Kenney's `dungeon/`, `cave/`, `props/` and `graveyard/` (the monsters, coffins and graves), each with its texture, and `nature/` (mushrooms, a campfire, a log; plain colours), KayKit's `treasure/` (treasure, beds, a keg), and Quaternius' `ruins/` (GLB, material colours, repainted in the Kenney palette at load) |
 
