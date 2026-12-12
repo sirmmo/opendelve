@@ -24,8 +24,8 @@ engine and three.js view, on a square grid with pieces that cover several cells.
    cycles through every way the piece fits there. You can't seal the last open doorway while
    pieces remain.
 2. **Finish rooms.** When every door of a room leads somewhere, it gets furnished:
-   storeroom, guardroom, armoury, crypt or great hall. Rooms finished at depth 9 or deeper
-   also hold treasure, behind barred gates.
+   storeroom, guardroom, armoury, crypt or great hall, or one of the rooms below (*More
+   rooms*). Rooms finished at depth 9 or deeper also hold treasure, behind barred gates.
 3. **Ancient rooms.** Some rooms are found already in ruins, dressed from the moment they are
    laid: the *lost library* (5×3, open at both ends, shelves along its long walls), the
    *shrine* (a 3×3 corner room with a statue) and the *fallen gallery* (5×3, open on all
@@ -44,25 +44,54 @@ engine and three.js view, on a square grid with pieces that cover several cells.
    - **Ossuary** (stone, 3×3): 3 skeletons, once a crypt or a storeroom is near.
    - **Burial pit** (cave, 3×3, two doors): 3 zombies, with a storeroom near and a crypt or a
      filled ossuary.
-   - **Coffin hall** (stone, 5×3): a vampire, with a treasure room near and a filled ossuary or
-     burial pit.
+   - **Coffin hall** (stone, 5×3): a vampire, with a treasure room or a vault near and a filled
+     ossuary or burial pit.
    - **Orc warren** (cave, 5×5): 4 orcs, with a **mushroom grove** (cave, 3×3: giant mushrooms,
-     their food) and an armoury or guardroom near.
+     their food) or a kitchen, and an armoury, guardroom, barracks or forge near.
+   - **Prison** (stone, 5×3): its gaoler (the Graveyard Kit's keeper), once a guardroom or a
+     barracks is near.
    - **Haunts:** a finished ancient room from depth 6 down, with no filled home within 2 steps,
      is haunted by 2 ghosts, who like the quiet.
 
-   Orcs and the dead won't settle within 2 steps of each other's homes: a home waits until it can
+   Orcs and the dead won't settle within 2 steps of each other's homes, and the dead and the
+   ghosts not within 2 steps of a finished chapel (hallowed ground): a home waits until it can
    fill, and a filled home never empties. Quests may ask you to house monsters, or orcs.
 5. **Delve deep.** A piece's depth is how many doors you pass from the stairs to reach it.
    Every new depth is worth glory, and doors joining two pieces of the same style (stone or
    cave) are worth more than mixed ones.
 6. **Quests** set three goals at a time (reach depth 12, finish a crypt, open a cavern of six
-   pieces, found an Academy…).
+   pieces, found an Academy, finish a kitchen, a feasting hall or a mine…).
 7. **Pieces run out.** You start with 45; finished rooms and quests bring more. When the last
    piece is laid, the delve is over.
 
 Glory per piece: +2 for each door joined (+3 if both pieces are the same style), +3 for each
 new level of depth. Rooms, treasure, Academies, Societies and quests add their own.
+
+## More rooms
+
+Eleven more rooms come out of the bag, each furnished when finished. Five have shapes the kits'
+rooms don't: they are built (`built` in `js/pieces.js`) from the kits' own templates, floor
+tiles, wall panels, rounded corners and pillars, cell by cell as Kenney's rooms are made, so
+they look like the rest; the others use the kits' rooms. Their furniture is laid out in
+`js/rooms.js`, pure like the ruins, and the tests check that every item stands on the floor,
+out of the doorways and clear of everything else.
+
+| Room | Shape | Style | Furnished with | Glory | Its part |
+| --- | --- | --- | --- | --- | --- |
+| Kitchen | L, 5×5 less a 2×2 corner, 3 doors (built) | both | a hearth, larder shelves, a table of food, stools, a keg, barrels, crates | 10, +1 piece | feeds an orc warren as a grove does; a meal in an adventure (+3 hearts) |
+| Feasting hall | 7×5, 4 doors (built) | both | four long tables with benches, columns, pennants, barrels | 18, +2 | the biggest room; quests ask for one |
+| Barracks | 7×3, open at both ends (built) | both | bunks, a weapons rack, spears, a table, a chest | 12, +1 | arms an orc warren; a prison's gaoler wants one near |
+| Forge | 3×3, 4 doors | both | an anvil, a furnace, a quenching barrel, a workbench | 8, +1 | arms an orc warren |
+| Prison | 5×3, open at both ends | stone | cells behind iron bars either side, beds, buckets, the gaoler's table | 8, +1 | a monster home: the gaoler |
+| Vault | 3×3, one door (built) | stone | chests, crates, a trunk, spilt coins | 8, +1 | finished as it is laid (it can't take the last way on); counts as treasure for a vampire; gold in an adventure (+10) |
+| Chapel | 5×3, doors west and south (built) | stone | an altar under a cross, candles, two rows of pews | 10, +1 | hallowed: the dead and ghosts won't settle within 2 steps; no monster waits there in an adventure |
+| Underground lake | 5×5, 4 doors (built) | cave | a pool with lily pads, rocks, a campfire, logs | 14, +1 | its water goes into One Page Dungeon maps; a drink in an adventure (+2 hearts) |
+| Crystal grotto | 3×3, a corner room | cave | glowing crystals | 10, +1 | a ghost in an adventure |
+| Mine | 7×3, 3 doors (built) | cave | rails down the middle, an ore cart, timber props, picks, gold ore | 8, +2 pieces | timber for the diggers; quests ask for one |
+| Chasm | 5×3, open at both ends (built) | cave | a drop across the middle with a wooden bridge, rocks, torches | 8, +1 | only the bridge crosses it, walking |
+
+The kits' wide corridors are still left out: they are two cells wide, so their narrow ends sit
+half a cell off the grid that everything else shares.
 
 **Sandbox.** Menu → *Sandbox (choose every piece)* starts a dungeon with no bag: you pick each
 piece from a tray of every kind (corridors, corners, junctions, crossings, dead ends and each
@@ -75,14 +104,14 @@ imported while in the sandbox becomes a sandbox too.
 **Adventure.** Menu → *New adventure* (or *Today's adventure*, or *Adventure in this dungeon*,
 also on the end screen) digs a dungeon of about 60 pieces from a seed, or takes your delve, and
 puts you at the foot of its stairs in the dark: each room appears as you walk into it, with the
-rooms through its doors. Its monsters live where they would: every home's residents, skeletons
-and zombies in crypts and stone halls, orcs in caves and armouries, ghosts in ancient rooms,
-something prowling a corridor now and then, a vampire guarding a deep treasure; the first rooms
-past the stairs are quiet. They notice you when you come near, follow you round corners and
+rooms through its doors. Its monsters live where they would: every home's residents (a prison
+its gaoler), skeletons and zombies in crypts and stone halls, orcs in caves, armouries and mines,
+ghosts in ancient rooms and crystal grottoes, something prowling a corridor now and then, a
+vampire guarding a deep treasure; chapels and the first rooms past the stairs are quiet. They notice you when you come near, follow you round corners and
 through doors, and strike when they reach you. You have 10 hearts and a sword (`Space`, a
 click, or the sword button on a touch screen; it turns to the nearest monster). Monsters drop
-gold; each treasure room's chest gives 25 gold and every heart back, and a mushroom grove 4
-hearts, once. Slay every monster to clear the dungeon. Climb the stairs to leave: the adventure
+gold; each treasure room's chest gives 25 gold and every heart back, a mushroom grove 4
+hearts, a kitchen 3 and a lake 2, once each, and a vault 10 gold. Slay every monster to clear the dungeon. Climb the stairs to leave: the adventure
 saves apart from your delve, and *Continue the adventure* takes you back where you were.
 
 **Walk the dungeon.** The walking figure at the top right (or `V`, or *Walk the dungeon* when
@@ -106,10 +135,12 @@ OpenDelve reads and writes the JSON of watabou's
   against one of its old walls breaks through. Doors leading from the ruins count for depth like
   any other.
 - **Export:** menu → *Export as One Page Dungeon JSON* (also on the end screen) writes the delve
-  in the same format: `rects` for every piece, `doors` into rooms (arches for caves, a portcullis
-  for treasure rooms, stairs for the entrance), `notes` for finished rooms (naming the Academy
-  or Society a room belongs to), `columns` for halls, crypts and the columns still standing in
-  fallen galleries, and the deepest finished room as the `ending`. An imported map exports with
+  in the same format: `rects` for every piece (an L-shaped kitchen as two), `doors` into rooms
+  (arches for caves, a portcullis for treasure rooms, bars for vaults, stairs for the
+  entrance), `notes` for finished rooms (naming the Academy or Society a room belongs to and who
+  lives there), `columns` for halls, crypts, feasting halls and the columns still standing in
+  fallen galleries, `water` for the pools of underground lakes (a cell each), and the deepest
+  finished room as the `ending`. Water in an imported map is drawn too. An imported map exports with
   all its original rects, doors and notes, plus whatever was dug.
 
 The format has no walls of its own: floor is the union of the rects, so pieces that touch
@@ -148,17 +179,19 @@ Plain HTML, CSS and JavaScript modules. No build step and no dependencies at run
 
 ```sh
 python3 -m http.server 8000      # then open http://localhost:8000
-npm test                          # rules, homes, adventures, walking, map import/export tests (Node 20+)
+npm test                          # rules, rooms, homes, adventures, walking, map import/export tests (Node 20+)
 OPD_SAMPLE=map.json npm test      # also check a real One Page Dungeon export
 node tools/balance.mjs 1 2 3      # greedy games per seed: length, score, rooms
+node tools/balance.mjs --n 40     # 40 seeds: means, how often each piece is laid, rooms and homes per game
 ```
 
 | Path | What |
 | --- | --- |
 | `js/pieces.js` | Pieces (size, doors, model), the bag, room types, rewards, Academies and Societies |
 | `js/ruins.js` | How the ancient rooms are dressed with ruins: pure and seeded, so tests check every item stays on the floor and out of the doors |
+| `js/rooms.js` | How the eleven newer rooms are furnished, where their hoards and residents stand, the lake's water and the feasting hall's columns: pure and seeded, tested like the ruins |
 | `js/rules.js` | The game: pure, seeded and JSON-serialisable (`newGame`, `legalSpots`, `place`, `preview`; `choose` in a sandbox) |
-| `js/view.js` | three.js dungeon, gates, room furniture, ghost piece, hand and tray thumbnails |
+| `js/view.js` | three.js dungeon, gates, room furniture, the built rooms (from the kits' templates), repainting foreign models, ghost piece, hand and tray thumbnails |
 | `js/opd.js` | One Page Dungeon JSON import and export |
 | `js/geojson.js`, `js/geo.js` | GeoJSON export: projection and merging cells into outlines |
 | `js/walk.js` | Walking, the pure part: which sides of each cell lead on (joined doors), where a walk starts, the stairs' ramp |
@@ -168,18 +201,22 @@ node tools/balance.mjs 1 2 3      # greedy games per seed: length, score, rooms
 | `js/main.js` | Input, HUD, sandbox tray, walking and adventure controls, saving, undo, file import and downloads |
 | `manifest.webmanifest`, `sw.js`, `icons/`, `js/install.js` | Installing as an app and playing offline: the service worker caches the game (code network first, models cache first), registered only in the top window over http(s); the Pages workflow stamps it with the commit, and the Wavedash and itch.io builds leave it out |
 | `tools/ports.py` | Measures each Kenney piece's footprint and doors from its mesh (`tools/glb.py` reads GLB) |
-| `models/` | The models the game uses: Kenney's `dungeon/`, `cave/`, `props/` and `graveyard/` (the monsters, coffins and graves), each with its texture, and `nature/` (mushrooms, a campfire, a log; plain colours), KayKit's `treasure/` (treasure, beds, a keg), and Quaternius' `ruins/` (GLB, material colours, repainted in the Kenney palette at load) |
+| `models/` | The models the game uses: Kenney's `dungeon/` and `cave/` (rooms, corridors, gates (the prison's bars and cell doors are parts of them) and the templates the built rooms are made of), `props/` and `graveyard/` (the monsters, coffins, graves, pews, an altar, a cross), each with its texture, `nature/` (mushrooms, a campfire, logs, rocks, lily pads, a bridge; plain colours), `survival/` (anvil, workbench, hearth, barrels), `train/` (rails and an ore cart) and `crystal/`; KayKit's `treasure/` (treasure, beds, a keg) and `kaykit/` (tables, benches, bunks, kegs, shelves, chests, pennants…; KayKit's `banner_*` files, like Mini Dungeon's `banner.glb`, are renamed `pennant_*`, as ad blockers hide anything called a banner), repainted in the Kenney palette at load; and Quaternius' `ruins/` (GLB, material colours, repainted in the Kenney palette at load) |
 
 The modular kits' wide corridors sit half a cell off the grid that rooms and narrow corridors
 share, so they are left out.
 
 ## Credits
 
-- 3D models by [Kenney](https://kenney.nl), CC0: Modular Dungeon Kit, Modular Cave Kit, Mini Dungeon,
-  Graveyard Kit (the skeleton, zombie, ghost and vampire, coffins, graves), Nature Kit (mushrooms,
-  the campfire, a log).
-- Treasure (gold chests, the mimic, coin stacks, gold keys and ore), beds and a keg from the KayKit Dungeon Pack by
-  [Kay Lousberg](https://www.kaylousberg.com), CC0.
+- 3D models by [Kenney](https://kenney.nl), CC0: Modular Dungeon Kit and Modular Cave Kit (with
+  their templates), Mini Dungeon, Graveyard Kit (the skeleton, zombie, ghost, vampire and
+  keeper, coffins, graves, pews, altars, a cross), Nature Kit (mushrooms, the
+  campfire, logs, rocks, lily pads, a bridge), Survival Kit (anvil, workbench, hearth, barrel,
+  bucket), Train Kit (rails, an ore cart) and Tower Defense Kit (crystals). Licences in each
+  folder of `models/`.
+- Treasure (gold chests, the mimic, coin stacks, gold keys and ore), beds, kegs, tables, benches,
+  bunks, shelves, chests, crates, pennants and more from the KayKit Dungeon Pack by
+  [Kay Lousberg](https://www.kaylousberg.com), CC0 (`models/kaykit/License.txt`).
 - Ruins (columns, the arch, statues, bookcases, pots, candles, bricks, the skull) from the
   Ultimate Modular Ruins Pack by [Quaternius](https://quaternius.com), CC0
   (`models/ruins/License.txt`).
