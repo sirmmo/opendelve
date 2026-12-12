@@ -869,6 +869,12 @@ canvas.addEventListener('pointerleave', () => {
 
 function tap(c) {
   if (!c) return;
+  // A finished mine: a card to work its deeper seam in Argentiera.
+  const room = R.pieceAt(state, c.x, c.y);
+  if (R.mineOf(state, room)) {
+    showMine(room);
+    return;
+  }
   if (!touchMode) {
     if (c.x === hover?.x && c.y === hover?.y) placeOption(currentOption());
     return;
@@ -880,6 +886,21 @@ function tap(c) {
   selected = spots.has(R.key(c.x, c.y)) ? c : null;
   refreshGhost();
 }
+
+// Argentiera lives on ingmmo.com; on Wavedash (another site) it opens there all the same, and the
+// way back is the tab.
+const onWavedash = () => !!window.Wavedash;
+const backHere = () => (onWavedash() ? '' : location.href.split('#')[0]);
+function showMine(p) {
+  const m = R.mineOf(state, p);
+  $('mineText').textContent = `At depth ${m.depth}, the rails run on past the last timber props into rock nobody has worked. Follow the seam down: the same mine always opens the same seam, and a deeper mine a deeper one.`;
+  $('mineLink').href = R.mineLink(state, p, backHere());
+  $('mineNote').textContent = 'Argentiera opens in a new tab, on ingmmo.com: a fantasy-flavoured mine of dwarven halls and glowing crystals, kept in its own save slot there.'
+    + (onWavedash() ? ' On Wavedash it opens on ingmmo.com: come back to this tab when you are done.' : '');
+  $('mine').hidden = false;
+}
+$('bMineClose').onclick = () => { $('mine').hidden = true; };
+$('mineLink').onclick = () => { $('mine').hidden = true; };
 
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
@@ -908,11 +929,12 @@ window.addEventListener('keydown', (e) => {
   if (k === 'escape') {
     $('help').hidden = true;
     $('menu').hidden = true;
+    $('mine').hidden = true;
     selected = null;
     refreshGhost();
     return;
   }
-  if (!$('help').hidden || !$('menu').hidden) return;
+  if (!$('help').hidden || !$('menu').hidden || !$('mine').hidden) return;
   const step = 2.5;
   const fwd = { x: -Math.sin(view.cam.yaw), z: -Math.cos(view.cam.yaw) };
   const right = { x: -fwd.z, z: fwd.x };
@@ -1114,7 +1136,7 @@ $('bShare').onclick = async () => {
 $('bOverNew').onclick = () => startGame(randomSeed());
 $('bOverRestart').onclick = () => startGame(state.seed);
 $('bOverLook').onclick = () => { $('over').hidden = true; view.frame(state); };
-for (const id of ['help', 'menu']) {
+for (const id of ['help', 'menu', 'mine']) {
   $(id).addEventListener('click', (e) => { if (e.target.id === id) $(id).hidden = true; });
 }
 

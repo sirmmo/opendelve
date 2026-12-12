@@ -633,3 +633,29 @@ function checkCharters(state, events) {
     state.charters[i] = makeCharter(state, options[Math.floor(rand(state) * options.length)]);
   }
 }
+
+// ---------- Argentiera ----------
+
+// A finished mine can be worked deeper in Argentiera, a mine-manager on ingmmo.com, as a
+// fantasy-flavoured mine (dwarven halls, glowing crystals). Its mountain is seeded by the
+// dungeon's seed and the room's cell, so the same mine always opens the same seam, and made
+// deeper by the room's depth (steps from the stairs).
+export const MINE_URL = 'https://ingmmo.com/argentiera/';
+
+// What working a mine room in Argentiera works (or null: not a finished mine).
+export function mineOf(state, p) {
+  if (!p || !p.done || PIECES[p.kind]?.room !== 'mine') return null;
+  return {
+    name: `${ROOMS.mine.name} (${p.x}, ${p.y})`, seed: `${state.seed}-${p.x}-${p.y}`, x: p.x, y: p.y,
+    depth: depths(state)[p.id] ?? 0,
+  };
+}
+
+// Argentiera, working that mine; `back` is the way back to this dungeon.
+export function mineLink(state, p, back = '') {
+  const m = mineOf(state, p);
+  if (!m) return null;
+  const q = new URLSearchParams({ from: 'opendelve', seed: m.seed, name: m.name, depth: String(m.depth) });
+  if (back) q.set('back', back);
+  return `${MINE_URL}?${q}`;
+}

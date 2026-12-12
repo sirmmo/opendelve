@@ -180,6 +180,7 @@ body.sandbox #hand .next { display: none; }
 }
 .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
 .btn.alt { background: var(--paper-2); color: var(--ink); }
+a.btn { text-decoration: none; box-sizing: border-box; }
 .btn.install small { display: block; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
 .install-hint { margin: 12px 0 0; font-size: 14px; color: var(--ink-soft); }
 .btn.ghost { background: transparent; box-shadow: none; border-color: transparent; color: var(--ink-soft); text-decoration: underline; }

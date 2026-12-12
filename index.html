@@ -102,7 +102,7 @@
     <p class="lead">Dig a dungeon one piece at a time.</p>
     <ol>
       <li><b>Dig from the stairs.</b> Lay each piece against an open doorway (the glowing squares). Doors must meet doors and walls must meet walls. You can't seal the last way on while pieces remain.</li>
-      <li><b>Finish rooms.</b> When every door of a room leads somewhere, it gets furnished: a <i>storeroom</i>, <i>guardroom</i>, <i>armoury</i>, <i>crypt</i> or <i>great hall</i>, an L-shaped <i>kitchen</i>, a long <i>feasting hall</i> or <i>barracks</i>, a <i>forge</i>, a <i>prison</i>, a <i>vault</i> (one door, finished as it is laid), a <i>chapel</i>; in the caves an <i>underground lake</i>, a <i>crystal grotto</i>, a <i>mine</i> (+2 pieces) or a <i>chasm</i> with a bridge. Rooms finished from depth 9 down also hold <i>treasure</i>.</li>
+      <li><b>Finish rooms.</b> When every door of a room leads somewhere, it gets furnished: a <i>storeroom</i>, <i>guardroom</i>, <i>armoury</i>, <i>crypt</i> or <i>great hall</i>, an L-shaped <i>kitchen</i>, a long <i>feasting hall</i> or <i>barracks</i>, a <i>forge</i>, a <i>prison</i>, a <i>vault</i> (one door, finished as it is laid), a <i>chapel</i>; in the caves an <i>underground lake</i>, a <i>crystal grotto</i>, a <i>mine</i> (+2 pieces; tap a finished one to work its deeper seam in Argentiera) or a <i>chasm</i> with a bridge. Rooms finished from depth 9 down also hold <i>treasure</i>.</li>
       <li><b>Ancient rooms.</b> Some rooms come already in ruins: a <i>lost library</i> (shelves, open at both ends), a <i>shrine</i> (a statue in the corner) and a <i>fallen gallery</i> (broken columns under an arch). Finish them like any room. A finished library and shrine at most 3 steps apart found an <b>Academy</b> (+15, +1 piece). A finished gallery with a finished library and a finished crypt each at most 3 steps from it found an <b>Archaeological Society</b> (+22, +2 pieces), and from then on every treasure is worth 6 more. A step is one door from piece to piece.</li>
       <li><b>Monster homes.</b> An <i>ossuary</i> houses 3 skeletons once a crypt or storeroom is near; a <i>burial pit</i> 3 zombies (a storeroom, and a crypt or filled ossuary, near); a <i>coffin hall</i> a vampire (a treasure room or a vault, and a filled ossuary or pit, near); an <i>orc warren</i> 4 orcs (a <i>mushroom grove</i> or kitchen, and an armoury, guardroom, barracks or forge, near); a <i>prison</i> its gaoler (a guardroom or barracks near). Deep ancient rooms with no home close by are haunted by ghosts. Near means at most 3 steps; orcs and the dead won't settle within 2 steps of each other, and the dead and ghosts not within 2 steps of a finished <i>chapel</i>.</li>
       <li><b>Delve deep.</b> Depth is the number of pieces between a room and the stairs. Reaching a new depth is worth glory, and doors that join the same style (stone or cave) are worth more.</li>
@@ -170,6 +170,16 @@
     <button class="btn alt" id="bOverWalk">Walk the dungeon</button>
     <button class="btn alt" id="bOverAdventure">Adventure in this dungeon</button>
     <button class="btn ghost" id="bOverLook">Look at the dungeon</button>
+  </div>
+</div>
+
+<div id="mine" class="overlay" hidden>
+  <div class="sheet small">
+    <h2>A deeper shift</h2>
+    <p id="mineText">The rails run on past the last timber props into rock nobody has worked. Follow the seam down: the same mine always opens the same seam.</p>
+    <a class="btn" id="mineLink" href="https://ingmmo.com/argentiera/" target="_blank" rel="noopener">Work the deeper seam in Argentiera ↗</a>
+    <p class="hint" id="mineNote">Argentiera opens in a new tab, on ingmmo.com: a fantasy-flavoured mine of dwarven halls and glowing crystals, kept in its own save slot there.</p>
+    <button class="btn ghost" id="bMineClose">Stay in the dungeon</button>
   </div>
 </div>
 

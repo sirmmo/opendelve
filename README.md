@@ -87,11 +87,19 @@ out of the doorways and clear of everything else.
 | Chapel | 5×3, doors west and south (built) | stone | an altar under a cross, candles, two rows of pews | 10, +1 | hallowed: the dead and ghosts won't settle within 2 steps; no monster waits there in an adventure |
 | Underground lake | 5×5, 4 doors (built) | cave | a pool with lily pads, rocks, a campfire, logs | 14, +1 | its water goes into One Page Dungeon maps; a drink in an adventure (+2 hearts) |
 | Crystal grotto | 3×3, a corner room | cave | glowing crystals | 10, +1 | a ghost in an adventure |
-| Mine | 7×3, 3 doors (built) | cave | rails down the middle, an ore cart, timber props, picks, gold ore | 8, +2 pieces | timber for the diggers; quests ask for one |
+| Mine | 7×3, 3 doors (built) | cave | rails down the middle, an ore cart, timber props, picks, gold ore | 8, +2 pieces | timber for the diggers; quests ask for one; tap it, finished, to work it in Argentiera (below) |
 | Chasm | 5×3, open at both ends (built) | cave | a drop across the middle with a wooden bridge, rocks, torches | 8, +1 | only the bridge crosses it, walking |
 
 The kits' wide corridors are still left out: they are two cells wide, so their narrow ends sit
 half a cell off the grid that everything else shares.
+
+**A deeper shift.** Click (or tap) a finished mine: *Work the deeper seam in Argentiera ↗* opens
+[Argentiera](https://ingmmo.com/argentiera/), a mine-manager on ingmmo.com, in a new tab, as a
+fantasy-flavoured mine (dwarven halls, glowing crystals) kept in its own save slot there:
+`?from=opendelve&seed=<dungeon seed>-<x>-<y>&name=Mine (x, y)&depth=<the room's depth>&back=…`,
+where `x`, `y` is the room's grid cell (`piece.x`, `piece.y`), so the same mine always opens the
+same seam, and a deeper room a deeper mine. On Wavedash (another site) it opens on ingmmo.com all
+the same, without the way back: come back to the tab. `mineOf` and `mineLink` in `js/rules.js`.
 
 **Sandbox.** Menu → *Sandbox (choose every piece)* starts a dungeon with no bag: you pick each
 piece from a tray of every kind (corridors, corners, junctions, crossings, dead ends and each
