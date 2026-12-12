@@ -16,13 +16,17 @@ export const MOB_STATS = {
   orc: { hp: 4, speed: 2.3, damage: 1, reach: 1.2, sight: 7, windup: 0.5, rest: 0.9, gold: 4 },
   ghost: { hp: 2, speed: 2.7, damage: 1, reach: 1.1, sight: 9, windup: 0.4, rest: 1.3, gold: 3 },
   vampire: { hp: 8, speed: 2.5, damage: 2, reach: 1.25, sight: 8, windup: 0.5, rest: 0.8, gold: 20 },
+  gaoler: { hp: 5, speed: 1.7, damage: 1, reach: 1.2, sight: 6, windup: 0.55, rest: 1.0, gold: 12 },
 };
 export const toughness = (depth) => Math.floor(depth / 8);
 
 // A chest in a treasure room: gold, and every heart back.
 export const CHEST_GOLD = 25;
-// A mushroom grove feeds a hungry adventurer once.
+// A mushroom grove feeds a hungry adventurer once, and so do a kitchen and a lake (a drink).
 export const GROVE_HEAL = 4;
+export const HEAL = { grove: GROVE_HEAL, kitchen: 3, lake: 2 };
+// A vault's coffers: gold, once.
+export const VAULT_GOLD = 10;
 
 const ADVENTURE_PIECES = 60;
 
@@ -74,6 +78,17 @@ const ROOM_MOBS = {
   coffins: () => ['skeleton'],
   warren: () => ['orc', 'orc'],
   grove: () => [],
+  kitchen: (cave) => (cave ? ['orc', 'orc'] : ['zombie', 'skeleton']),
+  feast: (cave) => (cave ? ['orc', 'orc', 'orc'] : ['skeleton', 'skeleton', 'zombie']),
+  barracks: (cave) => (cave ? ['orc', 'orc'] : ['skeleton', 'skeleton']),
+  forge: (cave) => [cave ? 'orc' : 'skeleton'],
+  prison: () => ['zombie'],
+  vault: () => ['skeleton', 'skeleton'],
+  chapel: () => [], // hallowed: nothing lurks there
+  lake: () => ['zombie'],
+  grotto: () => ['ghost'],
+  mine: () => ['orc', 'orc'],
+  chasm: () => ['skeleton'],
 };
 const SAFE_DEPTH = 2; // the first pieces past the stairs are quiet
 const VAMPIRE_DEPTH = 12;

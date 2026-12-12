@@ -2,7 +2,7 @@
 // comes from the seeded generator inside it, so a seed always plays out the same way and a
 // game can be saved, restored and undone by copying the object.
 
-import { PIECES, BAG, ROOMS, STYLES, TREASURE, TREASURE_DEPTH, COMBOS, HOMES, HOME_REACH, HOSTILE_REACH, HOSTILE, MOBS } from './pieces.js';
+import { PIECES, BAG, ROOMS, STYLES, TREASURE, TREASURE_DEPTH, COMBOS, HOMES, HOME_REACH, HOSTILE_REACH, HOSTILE, HALLOWED, MOBS } from './pieces.js';
 
 export const DX = [1, 0, -1, 0];
 export const DY = [0, 1, 0, -1];
@@ -52,7 +52,8 @@ export function layout(kind, rot) {
   let w = p.w;
   let h = p.h;
   let cells = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cells.push([x, y]);
+  if (p.cells) cells = p.cells.map(([x, y]) => [x, y]); // a piece that isn't a whole rectangle
+  else for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) cells.push([x, y]);
   let doors = p.doors.map((d) => [...d]);
   for (let i = 0; i < rot; i++) {
     cells = cells.map(([x, y]) => [h - 1 - y, x]);
@@ -533,6 +534,7 @@ function canFill(state, p, kind, depth) {
   if (home.depth && (depth[p.id] ?? 0) < home.depth) return false;
   const near = nearby(state, p, HOME_REACH);
   const close = near.filter(({ d }) => d <= HOSTILE_REACH).map(({ p: o }) => o);
+  if (HALLOWED.kin.includes(home.kin) && close.some((o) => o.done && roomOf(o) === HALLOWED.room)) return false;
   if (kind === 'haunt') return !close.some((o) => o.home);
   const foe = HOSTILE[home.kin];
   if (foe && close.some((o) => o.home && HOMES[o.home.kind].kin === foe)) return false;
@@ -567,7 +569,8 @@ export function mobText(mob, n) {
 
 // ---------- charters ----------
 
-const CHARTER_KINDS = ['depth', 'rooms', 'cave', 'dungeon', 'hall', 'treasure', 'crypt', 'armoury', 'library', 'academy', 'mobs', 'warren'];
+const CHARTER_KINDS = ['depth', 'rooms', 'cave', 'dungeon', 'hall', 'treasure', 'crypt', 'armoury', 'library', 'academy', 'mobs', 'warren',
+  'feast', 'kitchen', 'mine'];
 
 export function charterProgress(state, c) {
   switch (c.kind) {
@@ -612,7 +615,7 @@ function makeCharter(state, kind) {
   else if (kind === 'warren') c.n = now + 4;
   else c.n = now + 1;
   const step = c.n - now;
-  c.pts = kind === 'hall' || kind === 'treasure' || kind === 'academy' ? 18 : 10 + 2 * step;
+  c.pts = kind === 'hall' || kind === 'feast' || kind === 'treasure' || kind === 'academy' ? 18 : 10 + 2 * step;
   c.tiles = step >= 5 ? 3 : 2;
   return c;
 }

@@ -325,7 +325,7 @@ const STYLE_NAMES = { dungeon: 'Stone', cave: 'Cave' };
 function kindName(kind) {
   const p = PIECES[kind];
   if (!p.room) return KIND_NAMES[kind] || kind;
-  return `${ROOMS[p.room].name}, ${p.w}×${p.h}${kind.endsWith('_b') ? ' (variant)' : ''}`;
+  return `${ROOMS[p.room].name}, ${p.shape ? `${p.shape} ` : ''}${p.w}×${p.h}${kind.endsWith('_b') ? ' (variant)' : ''}`;
 }
 
 let trayStyle = '';

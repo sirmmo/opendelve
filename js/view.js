@@ -5,10 +5,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from '../vendor/jsm/utils/SkeletonUtils.js';
+import { mergeGeometries } from '../vendor/jsm/utils/BufferGeometryUtils.js';
 import { PIECES } from './pieces.js';
 import { layout, shapeOf, pieceDoors, pieceAt, depths, DX, DY, key } from './rules.js';
 import { DOOR } from './opd.js';
 import { ruinDressing, isAncient, RUIN_MODELS, ANCIENT_HOARD } from './ruins.js';
+import { roomDressing, isDressed, ROOM_MODELS, ROOM_HOARD, ROOM_RESIDENTS, POOL, PARTS } from './rooms.js';
 
 export const CELL = 2; // world units per grid cell (models are 4 units per cell)
 const MODEL_SCALE = CELL / 4;
@@ -18,7 +20,9 @@ const TAU = Math.PI * 2;
 const KIT = ['corridor', 'corridor-corner', 'corridor-junction', 'corridor-intersection', 'corridor-end',
   'room-small', 'room-small-variation', 'room-corner', 'room-wide', 'room-wide-variation', 'room-large',
   'room-large-variation', 'gate', 'gate-metal-bars', 'stairs'];
-const PROPS = ['banner', 'barrel', 'chair', 'character-human', 'character-orc', 'column', 'pot',
+// The kits' templates: what the built rooms are made of (see buildRoom).
+const TEMPLATES = ['floor', 'floor-detail', 'floor-detail-a', 'wall', 'wall-detail-a', 'corner', 'wall-corner'];
+const PROPS = ['pennant', 'barrel', 'chair', 'character-human', 'character-orc', 'column', 'pot',
   'rocks', 'stones', 'table', 'trap', 'weapon-spear', 'weapon-sword', 'shield-round',
   'shield-rectangle', 'wood-support', 'key', 'stairs'];
 // Treasure from the KayKit Dungeon Pack (glTF sharing one texture), in models/treasure/.
@@ -27,12 +31,22 @@ const TREASURE = ['chest_gold', 'chest_large_gold', 'chest_mimic', 'coin_stack_s
 // The monsters and their homes: Kenney's Graveyard Kit (its own colormap) and Nature Kit
 // (plain colours), in models/graveyard/ and models/nature/.
 const GRAVEYARD = ['character-skeleton', 'character-zombie', 'character-ghost', 'character-vampire', 'coffin',
-  'coffin-old', 'gravestone-debris', 'gravestone-broken', 'candle-multiple', 'altar-stone', 'lantern-candle', 'grave'];
-const NATURE = ['mushroom_redGroup', 'mushroom_tanGroup', 'mushroom_redTall', 'mushroom_tanTall', 'campfire_stones', 'log'];
+  'coffin-old', 'gravestone-debris', 'gravestone-broken', 'candle-multiple', 'altar-stone', 'lantern-candle', 'grave',
+  'character-keeper', 'bench', 'altar-wood', 'cross', 'candle'];
+const NATURE = ['mushroom_redGroup', 'mushroom_tanGroup', 'mushroom_redTall', 'mushroom_tanTall', 'campfire_stones', 'log',
+  'bridge_wood', 'lily_large', 'stone_largeA', 'log_stack'];
+// The Nature Kit's materials say they are metal, which turns them dark and olive without an
+// environment to reflect: they are drawn as the plain colours they are. Its stone is a pale sky
+// grey: in the caves it is repainted as their rock, and the bridge's planks as Kenney's wood.
+const NATURE_REPAINT = {
+  bridge_wood: { stone: '#e7a272', wood: '#e9a072', woodBark: '#b06a45' },
+  stone_largeA: { stone: '#c48f74' },
+  campfire_stones: { stone: '#b9a39a' },
+};
 // Each monster's figure (the orc is Mini Dungeon's, with the props).
 export const MOB_MODEL = {
   skeleton: 'graveyard/character-skeleton', zombie: 'graveyard/character-zombie', ghost: 'graveyard/character-ghost',
-  vampire: 'graveyard/character-vampire', orc: 'character-orc',
+  vampire: 'graveyard/character-vampire', orc: 'character-orc', gaoler: 'graveyard/character-keeper',
 };
 const NATURE_SCALE = 1.9 / 1.35; // the Nature Kit is drawn smaller than the dungeon props
 const GIANT = NATURE_SCALE * 2.6;
@@ -44,6 +58,14 @@ const RUIN_COLORS = {
   Pages: '#eadfb6', Book: '#b54a3e', Book2: '#5e9445', Book3: '#7a55a8', Book4: '#4469a8',
   Pot_Main: '#c27f45', Pot_Detail: '#a2462f', Bone: '#ece2c8', Candle: '#efe3bb', Light: '#ffb24a',
 };
+// KayKit's palette is darker and greyer than Kenney's. Its models share one texture of colour
+// swatches (8 x 4 tiles of 128 x 256): its greys and blacks are repainted lavender, as Kenney's
+// stone and iron, and its browns as Kenney's warm wood; cloth, gold, food and glass keep theirs.
+const KAYKIT_REPAINT = {
+  lavender: [[0, 0], [1, 0], [5, 0], [7, 0], [2, 1], [3, 0]],
+  wood: [[2, 0], [4, 0]],
+};
+const WATER = { shallow: 0x8fd6ee, deep: 0x4fa9d9 };
 
 function prng(seed) {
   let s = (seed >>> 0) || 1;
@@ -120,16 +142,17 @@ function furniture(p, style, R) {
       add('chair', 0.9, 0, -Math.PI / 2);
       add('chair', 0, 0.8, Math.PI);
       for (const [x, z] of [[-2.9, -2.9], [2.9, -2.9], [-2.9, 2.9], [2.9, 2.9]]) add('column', x, z);
-      add('banner', -1.6, -3.7);
-      add('banner', 1.6, -3.7);
+      add('pennant', -1.6, -3.7);
+      add('pennant', 1.6, -3.7);
       add(style === 'cave' ? 'character-orc' : 'character-human', 1.6, 1.8, Math.PI * 0.85);
       break;
   }
   // Ancient rooms give up their finds (their ruins stand from the moment they are laid).
   if (isAncient(p.kind)) out.push(...toProps(ruinDressing(p).finds));
+  if (isDressed(p.kind)) out.push(...toProps(roomDressing(p)));
   if (HOME_DRESSING[room]) out.push(...HOME_DRESSING[room](R));
   if (p.treasure) out.push(...hoard(room, style, R));
-  if (style === 'cave' && room && room !== 'hall' && !isAncient(p.kind) && !HOME_DRESSING[room]) add('character-orc', -0.3, 0.4, R() * TAU);
+  if (style === 'cave' && room && room !== 'hall' && !isAncient(p.kind) && !isDressed(p.kind) && !HOME_DRESSING[room]) add('character-orc', -0.3, 0.4, R() * TAU);
   if (p.home) out.push(...residents(p, R));
   return out;
 }
@@ -151,7 +174,7 @@ const HOME_DRESSING = {
     { m: G('coffin'), x: -2.8, z: -1.65, ry: Math.PI / 2 }, { m: G('coffin'), x: 2.8, z: -1.65, ry: Math.PI / 2 },
     { m: G('coffin-old'), x: -2.8, z: 1.65, ry: Math.PI / 2 }, { m: G('altar-stone'), x: 0, z: -1.7, ry: 0 },
     { m: G('candle-multiple'), x: -1.1, z: -1.85, ry: R() * TAU }, { m: G('candle-multiple'), x: 1.1, z: -1.85, ry: R() * TAU },
-    { m: 'banner', x: 0, z: -2.05 }, { m: G('lantern-candle'), x: 2.9, z: 1.7, ry: R() * TAU },
+    { m: 'pennant', x: 0, z: -2.05 }, { m: G('lantern-candle'), x: 2.9, z: 1.7, ry: R() * TAU },
   ],
   warren: (R) => [
     { m: NAT('campfire_stones'), x: 2.3, z: 2.3, ry: R() * TAU, s: NATURE_SCALE * 1.5 },
@@ -178,6 +201,7 @@ const RESIDENTS = {
   pit: [[-0.7, 0.2], [0.1, -0.9], [-0.4, 1.0]],
   coffins: [[0, 0.8]],
   warren: [[-1.6, -1.6], [1.4, 1.5], [-1.5, 1.4], [1.7, -1.4]],
+  ...ROOM_RESIDENTS,
 };
 
 function residents(p, R) {
@@ -201,8 +225,10 @@ const HOARD = {
   hall: { chest: [3.0, -1.3, -Math.PI / 2], coins: [[2.1, -2.2], [2.3, -0.6], [3.4, 0.1]], key: [2.0, -1.4], ore: [3.3, -2.3] },
   crypt: { chest: [-1.1, -0.5, 0], coins: [[-2.15, 0.05], [-0.35, 0.25], [-1.6, 0.75]], key: [-0.4, -0.75], ore: [-2.7, -0.7] },
   room: { chest: [0.3, -1.0, 0], coins: [[-0.75, -0.45], [1.05, -0.25]], key: [1.0, -1.25], ore: [-1.3, -1.2] },
-  // Ancient rooms keep theirs clear of the ruins (js/ruins.js).
+  // Ancient rooms keep theirs clear of the ruins (js/ruins.js), the newer rooms of their
+  // furniture (js/rooms.js).
   ...ANCIENT_HOARD,
+  ...ROOM_HOARD,
 };
 
 // Ruins items are sized in world units per metre; props are scaled by PROP_SCALE in pieceGroup.
@@ -213,7 +239,7 @@ function toProps(items) {
 function hoard(room, style, R) {
   const out = [];
   const add = (m, [x, z], ry, s = 1) => out.push({ m: `treasure/${m}`, x, z, ry, s: KAYKIT * s });
-  const big = room === 'hall' || room === 'crypt';
+  const big = room === 'hall' || room === 'crypt' || room === 'feast';
   const at = HOARD[room] || HOARD.room;
   const chest = R() < 0.125 ? 'chest_mimic' : big ? 'chest_large_gold' : 'chest_gold';
   add(chest, at.chest, at.chest[2] + R() * 0.6 - 0.3);
@@ -232,6 +258,42 @@ function corridorBits(p, style, R) {
   else if (style === 'dungeon' && roll < 0.12) out.push({ m: 'barrel', x: 0.55, z: 0.55, ry: R() * TAU, s: 0.9 });
   else if (roll > 0.94) out.push({ m: 'key', x: 0, z: 0, ry: R() * TAU, s: 0.9 });
   return out;
+}
+
+// KayKit's texture, repainted once (KAYKIT_REPAINT) and shared by every KayKit model.
+async function kaykitTexture() {
+  const img = await new THREE.ImageLoader().loadAsync('models/kaykit/dungeon_texture.png');
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const tw = img.width / 8;
+  const th = img.height / 4;
+  const col = new THREE.Color();
+  const hsl = {};
+  for (const [kind, tiles] of Object.entries(KAYKIT_REPAINT)) {
+    for (const [tx, ty] of tiles) {
+      const data = ctx.getImageData(tx * tw, ty * th, tw, th);
+      const px = data.data;
+      for (let i = 0; i < px.length; i += 4) {
+        col.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255, THREE.SRGBColorSpace);
+        col.getHSL(hsl, THREE.SRGBColorSpace);
+        if (kind === 'wood') col.setHSL(19 / 360, Math.min(0.72, hsl.s * 1.3 + 0.1), Math.min(0.9, hsl.l * 1.12 + 0.05), THREE.SRGBColorSpace);
+        else col.setHSL(252 / 360, 0.17, Math.min(0.92, hsl.l < 0.2 ? 0.2 + hsl.l : hsl.l * 1.08 + 0.04), THREE.SRGBColorSpace);
+        const out = {};
+        col.getRGB(out, THREE.SRGBColorSpace);
+        px[i] = out.r * 255;
+        px[i + 1] = out.g * 255;
+        px[i + 2] = out.b * 255;
+      }
+      ctx.putImageData(data, tx * tw, ty * th);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.flipY = false;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 // ---------- the view ----------
@@ -311,6 +373,12 @@ export class View {
     for (const m of RUIN_MODELS) jobs.push([`ruins/${m}`, `models/ruins/${m}.glb`, false]);
     for (const m of GRAVEYARD) jobs.push([`graveyard/${m}`, `models/graveyard/${m}.glb`, false]);
     for (const m of NATURE) jobs.push([`nature/${m}`, `models/nature/${m}.glb`, false]);
+    for (const style of ['dungeon', 'cave']) for (const m of TEMPLATES) jobs.push([`${style}/template-${m}`, `models/${style}/template-${m}.glb`, false]);
+    for (const [dir, list] of Object.entries(ROOM_MODELS)) {
+      for (const m of list) jobs.push([`${dir}/${m}`, `models/${dir}/${m}.${dir === 'kaykit' ? 'gltf' : 'glb'}`, false]);
+    }
+    jobs.push(['dungeon/gate-door-window', 'models/dungeon/gate-door-window.glb', false]);
+    const kaykit = await kaykitTexture();
     let done = 0;
     await Promise.all(jobs.map(async ([name, url, kit]) => {
       const gltf = await loader.loadAsync(url);
@@ -320,6 +388,28 @@ export class View {
           o.receiveShadow = true;
         }
       });
+      if (name.startsWith('kaykit/') || name.startsWith('treasure/')) {
+        gltf.scene.traverse((o) => {
+          if (!o.isMesh) return;
+          for (const m of [o.material].flat()) if (m.map) m.map = kaykit;
+        });
+      }
+      if (name.startsWith('crystal/')) {
+        // Crystals glow a little.
+        gltf.scene.traverse((o) => {
+          if (o.isMesh) for (const m of [o.material].flat()) m.emissive.set('#e05ad0').multiplyScalar(0.35);
+        });
+      }
+      if (name.startsWith('nature/')) {
+        const paint = NATURE_REPAINT[name.slice(7)] || {};
+        gltf.scene.traverse((o) => {
+          if (!o.isMesh) return;
+          for (const m of [o.material].flat()) {
+            m.metalness = 0;
+            if (paint[m.name]) m.color.set(paint[m.name]);
+          }
+        });
+      }
       if (name.startsWith('ruins/')) {
         gltf.scene.traverse((o) => {
           if (!o.isMesh) return;
@@ -340,7 +430,138 @@ export class View {
       if (gltf.animations?.length) this.clips[name] = gltf.animations;
       onProgress?.(++done / jobs.length);
     }));
+    // Parts of models used on their own, where they stand in the model.
+    for (const [name, [model, part]] of Object.entries(PARTS)) {
+      const g = new THREE.Group();
+      g.add(this.templates[model].getObjectByName(part).clone(true));
+      this.templates[name] = g;
+    }
+    for (const [kind, p] of Object.entries(PIECES)) {
+      if (!p.built) continue;
+      for (const style of p.style ? [p.style] : ['dungeon', 'cave']) {
+        this.templates[`${style}/${p.model}`] = this.buildRoom(kind, style);
+        this.offsets[`${style}/${p.model}`] = new THREE.Vector3();
+      }
+    }
     this.thumbs = new Thumbs(this);
+  }
+
+  // ---------- built rooms ----------
+
+  // A room the kits don't have (PIECES[kind].built), laid out from the kit's templates as the
+  // kits' own rooms are: a floor tile in every cell but the gaps, a wall panel along every side
+  // that is neither a door nor open to the room, a rounded corner in a cell walled on two
+  // adjacent sides, and pillars at the door jambs, the inside corners and between panels. In
+  // model units (4 a cell), centred on the footprint, merged into a mesh a material. The chasm's
+  // gaps get a dark drop and a bridge, the lake its water.
+  buildRoom(kind, style) {
+    const p = PIECES[kind];
+    const C = 4;
+    const k = (x, y) => `${x},${y}`;
+    const cells = layout(kind, 0).cells;
+    const own = new Set(cells.map(([x, y]) => k(x, y)));
+    const gaps = new Set((p.gaps || []).map(([x, y]) => k(x, y)));
+    const doors = new Set(p.doors.map(([x, y, d]) => `${x},${y},${d}`));
+    const R = prng([...kind + style].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261));
+    const parts = new THREE.Group();
+    const put = (name, x, z, ry = 0, y = 0) => {
+      const o = this.model(name.includes('/') ? name : `${style}/template-${name}`);
+      o.position.set(x, y, z);
+      o.rotation.y = ry;
+      parts.add(o);
+      return o;
+    };
+    const X = (x) => (x + 0.5 - p.w / 2) * C;
+    const Z = (y) => (y + 0.5 - p.h / 2) * C;
+    const wall = (x, y, d) => !own.has(k(x + DX[d], y + DY[d])) && !doors.has(`${x},${y},${d}`);
+    // A pillar at a grid point, in the quadrant (qx, qz) of it: the template stands in -x, -z.
+    const QUAD = { '-1,-1': 0, '-1,1': 1, '1,1': 2, '1,-1': 3 };
+    const thick = style === 'cave' ? 0.9 : 0.4;
+    const pillars = new Set();
+    // `along`: 'x' or 'z' to centre it on the point along that axis (a joint between panels).
+    const pillar = (px, pz, qx, qz, along) => {
+      const at = `${px},${pz}`;
+      if (pillars.has(at)) return;
+      pillars.add(at);
+      if (along === 'x') px -= (qx * thick) / 2;
+      if (along === 'z') pz -= (qz * thick) / 2;
+      put('wall-corner', px, pz, QUAD[`${qx},${qz}`] * Math.PI / 2);
+    };
+    // The rounded corner of a cell walled on two adjacent sides: the first of the two (or -1).
+    const cornerOf = (x, y) => {
+      const walls = [0, 1, 2, 3].map((d) => wall(x, y, d));
+      if (walls.filter(Boolean).length !== 2) return -1;
+      for (let d = 0; d < 4; d++) if (walls[d] && walls[(d + 1) % 4]) return d;
+      return -1;
+    };
+    for (const [x, y] of cells) {
+      const cx = X(x);
+      const cz = Z(y);
+      const corner = cornerOf(x, y);
+      // The rounded corner brings its own floor, up to the curve.
+      if (!gaps.has(k(x, y)) && corner < 0) {
+        const roll = R();
+        put(roll < 0.55 ? 'floor' : roll < 0.8 ? 'floor-detail' : 'floor-detail-a', cx, cz, Math.floor(R() * 4) * Math.PI / 2);
+      }
+      const walls = [0, 1, 2, 3].map((d) => wall(x, y, d));
+      if (corner >= 0) put('corner', cx, cz, -corner * Math.PI / 2);
+      for (let d = 0; d < 4; d++) {
+        if (!walls[d] || d === corner || d === (corner + 1) % 4) continue;
+        put(R() < 0.3 ? 'wall-detail-a' : 'wall', cx + DX[d] * C / 2, cz + DY[d] * C / 2, Math.atan2(DX[d], DY[d]));
+      }
+    }
+    // Pillars: either side of each door, against the wall.
+    for (const [x, y, d] of p.doors) {
+      const ex = X(x) + DX[d] * C / 2;
+      const ez = Z(y) + DY[d] * C / 2;
+      for (const s of [-1, 1]) {
+        const ax = DY[d] !== 0 ? s : 0; // along the edge
+        const az = DX[d] !== 0 ? s : 0;
+        pillar(ex + ax * C / 2, ez + az * C / 2, ax || -DX[d], az || -DY[d]);
+      }
+    }
+    // Inside corners (the crook of an L), and joints between two panels in line.
+    for (const [x, y] of cells) {
+      for (let d = 0; d < 4; d++) {
+        const e = (d + 1) % 4;
+        const px = X(x) + (DX[d] + DX[e]) * C / 2;
+        const pz = Z(y) + (DY[d] + DY[e]) * C / 2;
+        const a = own.has(k(x + DX[d], y + DY[d]));
+        const b = own.has(k(x + DX[e], y + DY[e]));
+        if (a && b && !own.has(k(x + DX[d] + DX[e], y + DY[d] + DY[e]))) pillar(px, pz, -(DX[d] + DX[e]), -(DY[d] + DY[e]));
+        // A straight run: this cell and its neighbour along the wall, both walled on side d with
+        // panels (not a rounded corner).
+        const n = [x + DX[e], y + DY[e]];
+        if (wall(x, y, d) && b && wall(n[0], n[1], d) && cornerOf(x, y) < 0 && cornerOf(n[0], n[1]) < 0) {
+          pillar(px, pz, DX[d] ? -DX[d] : 1, DY[d] ? -DY[d] : 1, DX[d] ? 'z' : 'x');
+        }
+      }
+    }
+    for (const [x, y] of p.gaps || []) {
+      // The drop: dark, and no floor to stand on (the walker leaves it out of its floor map).
+      const drop = new THREE.Mesh(new THREE.BoxGeometry(C, 0.2, C), DROP);
+      drop.position.set(X(x), -0.12, Z(y));
+      drop.userData.drop = true;
+      parts.add(drop);
+    }
+    if (kind === 'chasm') {
+      // A wooden bridge across the drop, its rails along the way over.
+      const b = put('nature/bridge_wood', 0, 0, 0, -0.05);
+      b.scale.set(C * 1.3 / 1.04, 4.4, C * 0.62 / 1.04);
+    }
+    if (POOL[kind]) {
+      const { half, round } = POOL[kind];
+      const pool = (h, r, y, color) => {
+        const m = new THREE.Mesh(roundedRect(h * 4, r * 2), new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.05 }));
+        m.rotation.x = -Math.PI / 2;
+        m.position.y = y;
+        m.receiveShadow = true;
+        parts.add(m);
+      };
+      pool(half, round, 0.12, WATER.shallow);
+      pool(half - 0.7, round * 0.8, 0.14, WATER.deep);
+    }
+    return mergeParts(parts);
   }
 
   // A monster standing in its home, breathing (the idle animation, each at its own pace).
@@ -424,7 +645,7 @@ export class View {
   // A piece's group, centred on its footprint, turned.
   pieceGroup(p, extras = []) {
     if (p.kind === 'ruin') return this.ruinGroup(p);
-    const name = `${p.style}/${PIECES[p.kind].model}`;
+    const name = `${PIECES[p.kind].style || p.style}/${PIECES[p.kind].model}`; // homes keep their style, in the tray too
     const g = new THREE.Group();
     const inner = new THREE.Group();
     const m = this.model(name);
@@ -445,8 +666,11 @@ export class View {
     for (const d of extras) {
       const o = d.mob ? this.creature(d.m, g) : this.model(d.m);
       o.scale.setScalar(PROP_SCALE * (d.s || 1));
-      o.position.set(d.x, 0, d.z);
-      o.rotation.y = d.ry || 0;
+      const ry = d.ry || 0;
+      // A model whose footprint isn't round its origin (js/rooms.js): stand the footprint there.
+      const [ox, oz] = d.off || [0, 0];
+      o.position.set(d.x - (ox * Math.cos(ry) + oz * Math.sin(ry)), d.y || 0, d.z - (oz * Math.cos(ry) - ox * Math.sin(ry)));
+      o.rotation.y = ry;
       top.add(o);
     }
     inner.add(top);
@@ -523,6 +747,14 @@ export class View {
       const o = this.model('column');
       o.scale.setScalar(PROP_SCALE);
       o.position.set(c.x * CELL, 0.1, c.y * CELL);
+      this.lore.add(o);
+    }
+    // Its water: a cell each (a lake exported by OpenDelve comes back as water too).
+    for (const w of state.opd?.water || []) {
+      if (!Number.isFinite(w?.x) || !Number.isFinite(w?.y)) continue;
+      const o = new THREE.Mesh(waterGeo, waterMat);
+      o.position.set((Math.floor(w.x) + 0.5) * CELL, 0.12, (Math.floor(w.y) + 0.5) * CELL);
+      o.receiveShadow = true;
       this.lore.add(o);
     }
   }
@@ -740,6 +972,54 @@ export class View {
     };
     loop();
   }
+}
+
+const DROP = new THREE.MeshBasicMaterial({ color: 0x140f1c });
+const waterGeo = new THREE.PlaneGeometry(CELL, CELL).rotateX(-Math.PI / 2);
+const waterMat = new THREE.MeshStandardMaterial({ color: WATER.deep, roughness: 0.25, metalness: 0.05 });
+
+// A rounded square, w across with corners of radius r, flat in x, y (model units).
+function roundedRect(w, r) {
+  const h = w / 2;
+  const s = new THREE.Shape();
+  s.moveTo(-h + r, -h);
+  s.lineTo(h - r, -h);
+  s.quadraticCurveTo(h, -h, h, -h + r);
+  s.lineTo(h, h - r);
+  s.quadraticCurveTo(h, h, h - r, h);
+  s.lineTo(-h + r, h);
+  s.quadraticCurveTo(-h, h, -h, h - r);
+  s.lineTo(-h, -h + r);
+  s.quadraticCurveTo(-h, -h, -h + r, -h);
+  return new THREE.ShapeGeometry(s, 6);
+}
+
+// The parts of a built room merged into one mesh a material (a room is then a few draw calls,
+// not a hundred). The drop stays its own mesh, marked for the walker.
+function mergeParts(parts) {
+  parts.updateMatrixWorld(true);
+  const byMat = new Map();
+  const out = new THREE.Group();
+  parts.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.userData.drop) {
+      out.add(o.clone());
+      return;
+    }
+    const g = o.geometry.clone().applyMatrix4(o.matrixWorld);
+    for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+    const sig = Object.keys(g.attributes).sort().join(',') + (g.index ? '+i' : '');
+    const k = o.material.uuid + sig;
+    if (!byMat.has(k)) byMat.set(k, { mat: o.material, list: [] });
+    byMat.get(k).list.push(g);
+  });
+  for (const { mat, list } of byMat.values()) {
+    const m = new THREE.Mesh(mergeGeometries(list), mat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    out.add(m);
+  }
+  return out;
 }
 
 const ghostCache = new Map();

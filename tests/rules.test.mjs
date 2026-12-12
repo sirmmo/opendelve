@@ -388,7 +388,8 @@ test('quests can ask for an Academy or a lost library', () => {
 });
 
 test('a normal game can found an Academy and an Archaeological Society', () => {
-  const s = autoplay('1');
+  // Seed 10 does, with the bag of the newer rooms (seed 1 did with the bag before them).
+  const s = autoplay('10');
   assert.ok(s.stats.academies >= 1, 'an Academy');
   assert.ok(s.stats.societies >= 1, 'a Society');
   const members = Object.values(s.pieces).filter((p) => p.society);

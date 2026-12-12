@@ -9,6 +9,13 @@
 
 export const E = 0, S = 1, W = 2, N = 3;
 
+// The cells of a w x h rectangle without its north-east corner (nw x nh cells): an L.
+function notched(w, h, nw, nh) {
+  const out = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!(x >= w - nw && y < nh)) out.push([x, y]);
+  return out;
+}
+
 export const PIECES = {
   corridor: { model: 'corridor', w: 1, h: 1, doors: [[0, 0, E], [0, 0, W]], room: null },
   corner: { model: 'corridor-corner', w: 1, h: 1, doors: [[0, 0, W], [0, 0, N]], room: null },
@@ -38,6 +45,23 @@ export const PIECES = {
   warren: { model: 'room-large-variation', w: 5, h: 5, doors: [[4, 2, E], [2, 4, S], [0, 2, W], [2, 0, N]], room: 'warren', style: 'cave' },
   grove: { model: 'room-small', w: 3, h: 3, doors: [[2, 1, E], [1, 2, S], [0, 1, W], [1, 0, N]], room: 'grove', style: 'cave' },
 
+  // Furnished rooms of the rest of the dungeon. Some use the kits' rooms; the others (`built`)
+  // have shapes the kits don't: js/view.js builds them from the kit's template floors, wall
+  // panels, rounded corners and pillars, cell by cell, as the kits' own rooms are made. `cells`
+  // lists the cells of a piece that isn't a whole rectangle (in its unturned layout); `gaps` are
+  // cells with no floor.
+  kitchen: { model: 'built-kitchen', built: true, w: 5, h: 5, cells: notched(5, 5, 2, 2), doors: [[4, 3, E], [2, 4, S], [1, 0, N]], room: 'kitchen', shape: 'L-shaped' },
+  feast: { model: 'built-feast', built: true, w: 7, h: 5, doors: [[6, 2, E], [3, 4, S], [0, 2, W], [3, 0, N]], room: 'feast' },
+  barracks: { model: 'built-barracks', built: true, w: 7, h: 3, doors: [[6, 1, E], [0, 1, W]], room: 'barracks' },
+  forge: { model: 'room-small', w: 3, h: 3, doors: [[2, 1, E], [1, 2, S], [0, 1, W], [1, 0, N]], room: 'forge' },
+  prison: { model: 'room-wide-variation', w: 5, h: 3, doors: [[4, 1, E], [0, 1, W]], room: 'prison', style: 'dungeon' },
+  vault: { model: 'built-vault', built: true, w: 3, h: 3, doors: [[1, 2, S]], room: 'vault', style: 'dungeon' },
+  chapel: { model: 'built-chapel', built: true, w: 5, h: 3, doors: [[0, 1, W], [1, 2, S]], room: 'chapel', style: 'dungeon' },
+  lake: { model: 'built-lake', built: true, w: 5, h: 5, doors: [[4, 2, E], [2, 4, S], [0, 2, W], [2, 0, N]], room: 'lake', style: 'cave' },
+  grotto: { model: 'room-corner', w: 3, h: 3, doors: [[0, 1, W], [1, 0, N]], room: 'grotto', style: 'cave' },
+  mine: { model: 'built-mine', built: true, w: 7, h: 3, doors: [[6, 1, E], [0, 1, W], [3, 0, N]], room: 'mine', style: 'cave' },
+  chasm: { model: 'built-chasm', built: true, w: 5, h: 3, gaps: [[2, 0], [2, 1], [2, 2]], doors: [[4, 1, E], [0, 1, W]], room: 'chasm', style: 'cave' },
+
   // The way in: stairs coming down from the surface, open to the north.
   stairs: { model: 'stairs', w: 1, h: 2, doors: [[0, 0, N]], room: null },
 
@@ -49,26 +73,37 @@ export const STYLES = ['dungeon', 'cave'];
 
 // What the dungeon's diggers bring, with relative weights.
 export const BAG = [
-  { kind: 'corridor', w: 13 },
-  { kind: 'corner', w: 10 },
-  { kind: 'junction', w: 6 },
-  { kind: 'crossing', w: 2.5 },
-  { kind: 'deadend', w: 3.5 },
-  { kind: 'small', w: 4.5 },
-  { kind: 'small_b', w: 2.5 },
-  { kind: 'cornerroom', w: 3.5 },
-  { kind: 'wide', w: 2.5 },
-  { kind: 'wide_b', w: 2 },
-  { kind: 'large', w: 1.4 },
-  { kind: 'large_b', w: 1 },
-  { kind: 'library', w: 2 },
-  { kind: 'shrine', w: 2.5 },
+  { kind: 'corridor', w: 16 },
+  { kind: 'corner', w: 12 },
+  { kind: 'junction', w: 7.5 },
+  { kind: 'crossing', w: 3 },
+  { kind: 'deadend', w: 4 },
+  { kind: 'small', w: 3.6 },
+  { kind: 'small_b', w: 2.2 },
+  { kind: 'cornerroom', w: 3 },
+  { kind: 'wide', w: 2.2 },
+  { kind: 'wide_b', w: 1.8 },
+  { kind: 'large', w: 1.2 },
+  { kind: 'large_b', w: 0.9 },
+  { kind: 'library', w: 2.6 },
+  { kind: 'shrine', w: 2.8 },
   { kind: 'gallery', w: 1.6 },
   { kind: 'ossuary', w: 1.6 },
   { kind: 'pit', w: 1.4 },
   { kind: 'coffins', w: 0.9 },
   { kind: 'warren', w: 0.9 },
   { kind: 'grove', w: 1.8 },
+  { kind: 'kitchen', w: 0.9 },
+  { kind: 'feast', w: 0.6 },
+  { kind: 'barracks', w: 0.9 },
+  { kind: 'forge', w: 1.2 },
+  { kind: 'prison', w: 1.0 },
+  { kind: 'vault', w: 0.9 },
+  { kind: 'chapel', w: 0.7 },
+  { kind: 'lake', w: 0.8 },
+  { kind: 'grotto', w: 1.0 },
+  { kind: 'mine', w: 0.9 },
+  { kind: 'chasm', w: 1.0 },
 ];
 
 // A room with every door joined is finished and gets furnished. Ancient rooms are found already
@@ -87,6 +122,17 @@ export const ROOMS = {
   coffins: { name: 'Coffin hall', pts: 8, tiles: 1 },
   warren: { name: 'Orc warren', pts: 10, tiles: 1 },
   grove: { name: 'Mushroom grove', pts: 6, tiles: 1 },
+  kitchen: { name: 'Kitchen', pts: 10, tiles: 1 },
+  feast: { name: 'Feasting hall', pts: 18, tiles: 2 },
+  barracks: { name: 'Barracks', pts: 12, tiles: 1, plural: 'Barracks' },
+  forge: { name: 'Forge', pts: 8, tiles: 1 },
+  prison: { name: 'Prison', pts: 8, tiles: 1 },
+  vault: { name: 'Vault', pts: 8, tiles: 1 },
+  chapel: { name: 'Chapel', pts: 10, tiles: 1 },
+  lake: { name: 'Underground lake', pts: 14, tiles: 1 },
+  grotto: { name: 'Crystal grotto', pts: 10, tiles: 1 },
+  mine: { name: 'Mine', pts: 8, tiles: 2 },
+  chasm: { name: 'Chasm', pts: 8, tiles: 1, plural: 'Chasms' },
 };
 
 // Who lives where. A finished home fills once each of its `needs` (a list of alternatives) is
@@ -100,17 +146,22 @@ export const HOSTILE_REACH = 2;
 export const HOMES = {
   ossuary: { mob: 'skeleton', n: 3, pts: 8, tiles: 1, kin: 'dead', needs: [['crypt', 'storeroom']] },
   pit: { mob: 'zombie', n: 3, pts: 8, tiles: 1, kin: 'dead', needs: [['storeroom'], ['crypt', 'ossuary']] },
-  coffins: { mob: 'vampire', n: 1, pts: 14, tiles: 1, kin: 'dead', needs: [['treasure'], ['ossuary', 'pit']] },
-  warren: { mob: 'orc', n: 4, pts: 12, tiles: 2, kin: 'orc', needs: [['grove'], ['armoury', 'guardroom']] },
+  coffins: { mob: 'vampire', n: 1, pts: 14, tiles: 1, kin: 'dead', needs: [['treasure', 'vault'], ['ossuary', 'pit']] },
+  warren: { mob: 'orc', n: 4, pts: 12, tiles: 2, kin: 'orc', needs: [['grove', 'kitchen'], ['armoury', 'guardroom', 'barracks', 'forge']] },
+  prison: { mob: 'gaoler', n: 1, pts: 10, tiles: 1, kin: 'gaol', needs: [['guardroom', 'barracks']] },
   haunt: { mob: 'ghost', n: 2, pts: 6, tiles: 0, kin: 'spirit', needs: [], depth: 6 },
 };
 export const HOSTILE = { dead: 'orc', orc: 'dead' };
+// A finished chapel hallows the ground: the dead and the ghosts won't settle within
+// HOSTILE_REACH steps of it (a home that has filled stays).
+export const HALLOWED = { room: 'chapel', kin: ['dead', 'spirit'] };
 export const MOBS = {
   skeleton: { name: 'Skeleton', plural: 'Skeletons' },
   zombie: { name: 'Zombie', plural: 'Zombies' },
   vampire: { name: 'Vampire', plural: 'Vampires' },
   orc: { name: 'Orc', plural: 'Orcs' },
   ghost: { name: 'Ghost', plural: 'Ghosts' },
+  gaoler: { name: 'Gaoler', plural: 'Gaolers' },
 };
 
 // Ancient rooms near each other found societies of scholars. Distances are counted in steps

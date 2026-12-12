@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { clone as cloneSkinned } from '../vendor/jsm/utils/SkeletonUtils.js';
 import { MOB_MODEL } from './view.js';
 import { RES } from './walker.js';
-import { HERO, MOB_STATS, mobHp, CHEST_GOLD, GROVE_HEAL } from './adventure.js';
+import { HERO, MOB_STATS, mobHp, CHEST_GOLD, HEAL, VAULT_GOLD } from './adventure.js';
 import { linksOf } from './rules.js';
 import { PIECES, MOBS } from './pieces.js';
 
@@ -17,6 +17,7 @@ const FLOW_FAR = 120; // samples: monsters further than this by the floor lose t
 const INVULNERABLE = 0.8; // seconds after a blow before the next can land
 const KNOCK = 0.5; // world units a blow pushes
 const SPREAD = 0.75; // monsters keep this far apart
+const MEAL = { grove: 'Mushrooms', kitchen: 'A meal in the kitchen', lake: 'A drink from the lake' };
 
 export class Fight {
   constructor(view, walker, cell) {
@@ -116,11 +117,20 @@ export class Fight {
       this.hud();
       this.onSave?.();
     }
-    if (PIECES[p.kind].room === 'grove' && p.done && !this.fed.has(p.id) && this.hp < HERO.hp) {
+    const room = PIECES[p.kind].room;
+    if (HEAL[room] && p.done && !this.fed.has(p.id) && this.hp < HERO.hp) {
       this.fed.add(p.id);
-      this.hp = Math.min(HERO.hp, this.hp + GROVE_HEAL);
-      this.onNews?.(`<b>Mushrooms</b> · +${GROVE_HEAL} hearts`);
+      this.hp = Math.min(HERO.hp, this.hp + HEAL[room]);
+      this.onNews?.(`<b>${MEAL[room]}</b> · +${HEAL[room]} hearts`);
       this.hud();
+    }
+    // A vault's coffers (its treasure chest, if it has one, is opened above too).
+    if (room === 'vault' && p.done && !this.fed.has(p.id)) {
+      this.fed.add(p.id);
+      this.gold += VAULT_GOLD;
+      this.onNews?.(`<b>The vault's coffers</b> · +${VAULT_GOLD} gold`);
+      this.hud();
+      this.onSave?.();
     }
   }
 

@@ -153,6 +153,10 @@ export class Walker {
     const parent = v.board.parent;
     for (const a of v.anims) a.fn(1); // finish any piece still dropping into place
     v.anims = [];
+    // A chasm's drop is no floor: drawn as nothing, it reads as out of reach.
+    const drops = [];
+    v.board.traverse((o) => { if (o.userData.drop && o.visible) drops.push(o); });
+    for (const o of drops) o.visible = false;
     scene.add(v.board);
     const r = v.renderer;
     const clear = r.getClearColor(new THREE.Color());
@@ -166,6 +170,7 @@ export class Walker {
     r.setRenderTarget(null);
     r.setClearColor(clear, alpha);
     parent.add(v.board);
+    for (const o of drops) o.visible = true;
     target.dispose();
     // Rows come bottom first: the bottom of the picture is the south (+z) edge.
     const out = new Float32Array(w * h);

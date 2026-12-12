@@ -13,7 +13,7 @@ const CACHE = `opendelve-${BUILD}`;
 const CORE = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'js/main.js', 'js/view.js',
   'js/walker.js', 'js/walk.js', 'js/fight.js', 'js/adventure.js', 'js/opd.js', 'js/geojson.js',
-  'js/geo.js', 'js/rules.js', 'js/pieces.js', 'js/ruins.js', 'js/wavedash.js', 'js/install.js',
+  'js/geo.js', 'js/rules.js', 'js/pieces.js', 'js/ruins.js', 'js/rooms.js', 'js/wavedash.js', 'js/install.js',
   'vendor/three.module.min.js', 'vendor/jsm/loaders/GLTFLoader.js',
   'vendor/jsm/utils/BufferGeometryUtils.js', 'vendor/jsm/utils/SkeletonUtils.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
