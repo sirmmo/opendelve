@@ -12,7 +12,8 @@
 
 import { PIECES, ROOMS } from './pieces.js';
 import { ruinDressing, CELL } from './ruins.js';
-import { emptyGame, finishSetup, key, DX, DY, shapeOf, depths, pieceAt } from './rules.js';
+import { POOL, ROOM_COLUMNS } from './rooms.js';
+import { emptyGame, finishSetup, key, DX, DY, shapeOf, depths, pieceAt, mobText } from './rules.js';
 
 export const DOOR = { EMPTY: 0, NORMAL: 1, ARCHWAY: 2, STAIRS: 3, PORTCULLIS: 4, SPECIAL: 5, SECRET: 6, BARRED: 7, EXIT: 8, STEPS: 9 };
 export const OPD_VERSION = '1.2.7';
@@ -101,7 +102,48 @@ export function importOPD(json, opts = {}) {
 const COLUMNS = {
   hall: [[-1.45, -1.45], [1.45, -1.45], [-1.45, 1.45], [1.45, 1.45]],
   crypt: [[-1.2, -0.7], [0, -0.7], [1.2, -0.7], [-1.2, 0.7], [0, 0.7], [1.2, 0.7]],
+  ...ROOM_COLUMNS,
 };
+
+// The rects covering a piece's cells: the whole piece when it is a rectangle, else rows of
+// cells merged downwards (an L is two rects).
+export function rectsOf(p) {
+  const L = shapeOf(p);
+  if (L.cells.length === L.w * L.h) return [{ x: p.x, y: p.y, w: L.w, h: L.h }];
+  const own = new Set(L.cells.map(([x, y]) => key(x, y)));
+  const runs = [];
+  for (let y = 0; y < L.h; y++) {
+    for (let x = 0; x < L.w; x++) {
+      if (!own.has(key(x, y))) continue;
+      let w = 1;
+      while (own.has(key(x + w, y))) w++;
+      runs.push({ x, y, w, h: 1 });
+      x += w - 1;
+    }
+  }
+  const out = [];
+  for (const r of runs) {
+    const above = out.find((o) => o.x === r.x && o.w === r.w && o.y + o.h === r.y);
+    if (above) above.h++;
+    else out.push({ ...r });
+  }
+  return out.map((r) => ({ x: p.x + r.x, y: p.y + r.y, w: r.w, h: r.h }));
+}
+
+// The cells of a lake's water, in the grid.
+function waterOf(p) {
+  const pool = POOL[PIECES[p.kind].room];
+  if (!pool) return [];
+  return pool.cells.map(([x, y]) => {
+    // turned as js/rules.js's layout() turns cells
+    let [cx, cy, w, h] = [x, y, PIECES[p.kind].w, PIECES[p.kind].h];
+    for (let i = 0; i < p.rot; i++) {
+      [cx, cy] = [h - 1 - cy, cx];
+      [w, h] = [h, w];
+    }
+    return { x: p.x + cx, y: p.y + cy };
+  });
+}
 
 // The columns still standing in an ancient room (js/ruins.js places them in world units).
 function columnsOf(p) {
@@ -122,16 +164,28 @@ export function exportOPD(state) {
   const depth = depths(state);
   const rects = [];
   const doors = [];
-  const doorCells = new Set();
+  const doorCells = new Map(); // "x,y" -> the door there
   const notes = [...(opd.notes || [])];
   const columns = [...(opd.columns || [])];
+  const water = [...(opd.water || [])];
+  const firstRect = new Map(); // piece id -> index of its first rect
   let ref = notes.reduce((m, n) => Math.max(m, Number(n.ref) || 0), 0);
   const pieces = Object.values(state.pieces).sort((a, b) => a.id - b.id);
 
-  const addDoor = (x, y, dir, type) => {
-    if (doorCells.has(key(x, y))) return;
-    doorCells.add(key(x, y));
-    doors.push({ x, y, dir, type });
+  // One door a cell. A corridor between two dug rooms keeps the stronger of its two doors (a
+  // portcullis over bars over a plain door over an arch); an imported map's doors stay as they were.
+  const RANK = { [DOOR.PORTCULLIS]: 3, [DOOR.BARRED]: 2, [DOOR.NORMAL]: 1 };
+  const dug = new Set();
+  const addDoor = (x, y, dir, type, mine = false) => {
+    const at = doorCells.get(key(x, y));
+    if (at) {
+      if (mine && dug.has(at) && (RANK[type] || 0) > (RANK[at.type] || 0)) Object.assign(at, { dir, type });
+      return;
+    }
+    const door = { x, y, dir, type };
+    doorCells.set(key(x, y), door);
+    doors.push(door);
+    if (mine) dug.add(door);
   };
 
   for (const p of pieces) {
@@ -143,8 +197,9 @@ export function exportOPD(state) {
       rects.push({ x: p.x, y: p.y, w: 1, h: 1 });
       addDoor(p.x, p.y, dirVec(PIECES.stairs.doors[0][2]), DOOR.STAIRS);
     } else {
-      const L = shapeOf(p);
-      rects.push({ x: p.x, y: p.y, w: L.w, h: L.h });
+      firstRect.set(p.id, rects.length);
+      rects.push(...rectsOf(p));
+      if (p.done) water.push(...waterOf(p));
     }
   }
 
@@ -164,8 +219,10 @@ export function exportOPD(state) {
       const [cx, cy] = single(p) && !isRoom(p) ? [x, y] : [nx, ny];
       const outward = (depth[p.id] ?? 0) <= (depth[o.id] ?? 0) ? d : (d + 2) % 4;
       const treasure = p.treasure || o.treasure;
-      const type = treasure ? DOOR.PORTCULLIS : p.style === 'cave' || o.style === 'cave' ? DOOR.ARCHWAY : DOOR.NORMAL;
-      addDoor(cx, cy, dirVec(outward), type);
+      // A vault's door is barred; a treasure room's a portcullis; caves open through arches.
+      const vault = PIECES[p.kind].room === 'vault' || PIECES[o.kind].room === 'vault';
+      const type = treasure ? DOOR.PORTCULLIS : vault ? DOOR.BARRED : p.style === 'cave' || o.style === 'cave' ? DOOR.ARCHWAY : DOOR.NORMAL;
+      addDoor(cx, cy, dirVec(outward), type, true);
     }
   }
 
@@ -179,7 +236,8 @@ export function exportOPD(state) {
     const cy = p.y + L.h / 2;
     const d = depth[p.id] ?? 0;
     const seat = [p.academy && `seat of Academy ${p.academy}`, p.society && `a dig of Archaeological Society ${p.society}`].filter(Boolean);
-    const text = `${ROOMS[room].name}${seat.length ? `, ${seat.join(' and ')}` : ''}${p.treasure ? ', its treasure kept behind a portcullis' : ''}. Depth ${d}.`;
+    const home = p.home ? `, where ${mobText(p.home.mob, p.home.n)} ${p.home.n === 1 ? 'dwells' : 'dwell'}` : '';
+    const text = `${ROOMS[room].name}${seat.length ? `, ${seat.join(' and ')}` : ''}${home}${p.treasure ? ', its treasure kept behind a portcullis' : ''}. Depth ${d}.`;
     notes.push({ text, ref: String(++ref), pos: { x: cx, y: cy } });
     for (const c of COLUMNS[room] || columnsOf(p)) {
       const [dx, dy] = turn(c, p.rot);
@@ -188,7 +246,7 @@ export function exportOPD(state) {
     if (!deepest || d > deepest.d) deepest = { p, d };
   }
   if (deepest && !rects.some((r) => r.ending)) {
-    const r = rects.find((q) => q.x === deepest.p.x && q.y === deepest.p.y);
+    const r = rects[firstRect.get(deepest.p.id)];
     if (r) r.ending = true;
   }
 
@@ -202,6 +260,6 @@ export function exportOPD(state) {
     doors,
     notes,
     columns,
-    water: opd.water || [],
+    water,
   };
 }

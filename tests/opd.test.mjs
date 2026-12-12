@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { newGame, place, discard, legalSpots, freePorts, depths, pieceCells, key, choose, START_SUPPLY, optionsAt, pieceAt } from '../js/rules.js';
-import { importOPD, exportOPD, isOPD, DOOR } from '../js/opd.js';
+import { importOPD, exportOPD, isOPD, DOOR, rectsOf } from '../js/opd.js';
+import { POOL } from '../js/rooms.js';
 import { toGeoJSON } from '../js/geojson.js';
 
 const fixture = () => JSON.parse(readFileSync(new URL('./fixtures/small-opd.json', import.meta.url)));
@@ -175,4 +176,60 @@ test('imports a real generator export', { skip: !sample || !existsSync(sample) }
   const out = exportOPD(play(s, 20));
   for (const r of src.rects) assert.ok(out.rects.some((q) => q.x === r.x && q.y === r.y));
   assert.equal(out.title, src.title);
+});
+
+// ---------- the newer rooms ----------
+
+// In a sandbox: `kind` laid against the free door at `port`, and corridors on a room's open doors.
+const portsOf = (s, p) => freePorts(s).filter((f) => f.from === p.id);
+function layOn(s, kind, style, port) {
+  choose(s, kind, style);
+  const sp = legalSpots(s, s.queue[0]).find((q) => q.x === port.x && q.y === port.y);
+  assert.ok(sp, `${kind} fits at ${port.x},${port.y}`);
+  place(s, sp.options[0].rot, sp.options[0].x, sp.options[0].y);
+  return { p: pieceAt(s, port.x, port.y) };
+}
+function corridors(s, room, style) {
+  const halls = portsOf(s, room).map((f) => layOn(s, 'corridor', style, f).p);
+  assert.equal(room.done, true);
+  return { halls };
+}
+function sandbox(seed) {
+  const s = newGame(seed, { mode: 'sandbox' });
+  layOn(s, 'corridor', 'dungeon', { x: 0, y: -1 });
+  layOn(s, 'corridor', 'dungeon', { x: 0, y: -2 });
+  return s;
+}
+
+test('the new rooms export to One Page Dungeon and import back', () => {
+  const s = sandbox('opd-rooms');
+  const lake = layOn(s, 'lake', 'cave', { x: 0, y: -3 }).p;
+  const { halls } = corridors(s, lake, 'cave');
+  const kitchen = layOn(s, 'kitchen', 'dungeon', portsOf(s, halls[0])[0]).p;
+  corridors(s, kitchen, 'dungeon');
+  const feast = layOn(s, 'feast', 'dungeon', portsOf(s, halls[1])[0]).p;
+  const fh = corridors(s, feast, 'dungeon').halls;
+  layOn(s, 'vault', 'dungeon', portsOf(s, fh[0])[0]);
+  const json = exportOPD(s);
+  // the rects cover the dug cells exactly (the stairs by their landing), an L as two rects
+  const cells = new Set(Object.values(s.pieces).flatMap((p) => (p.kind === 'stairs' ? [[p.x, p.y]] : pieceCells(p)).map(([x, y]) => key(x, y))));
+  const covered = [];
+  for (const r of json.rects) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) covered.push(key(x, y));
+  assert.equal(covered.length, new Set(covered).size, 'rects do not overlap');
+  assert.deepEqual(new Set(covered), cells);
+  assert.equal(rectsOf(kitchen).length, 2);
+  // the lake's water, inside it
+  const lakeCells = new Set(pieceCells(lake).map(([x, y]) => key(x, y)));
+  assert.equal(json.water.length, POOL.lake.cells.length);
+  for (const w of json.water) assert.ok(lakeCells.has(key(w.x, w.y)));
+  // notes name the rooms, the feasting hall has its columns, the vault a barred door
+  for (const name of ['Underground lake', 'Kitchen', 'Feasting hall', 'Vault']) assert.ok(json.notes.some((n) => n.text.startsWith(name)), name);
+  assert.equal(json.columns.length, 4);
+  assert.ok(json.doors.some((d) => d.type === DOOR.BARRED));
+  // and back: the same floor, the water kept
+  const back = importOPD(JSON.parse(JSON.stringify(json)));
+  const again = new Set(Object.values(back.pieces).flatMap((p) => pieceCells(p).map(([x, y]) => key(x, y))));
+  assert.deepEqual(again, cells);
+  assert.equal(back.opd.water.length, json.water.length);
+  assert.deepEqual(exportOPD(back).water, json.water);
 });
