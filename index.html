@@ -149,6 +149,7 @@
     <button class="btn alt" id="bImport">Import a One Page Dungeon map…</button>
     <button class="btn alt" id="bExportOPD">Export as One Page Dungeon JSON</button>
     <button class="btn alt" id="bGeo">Download map (GeoJSON)</button>
+    <button class="btn alt" id="bFoundry">Export to Foundry…</button>
     <p class="hint">Make a map at <a href="https://watabou.github.io/one-page-dungeon/" target="_blank" rel="noopener">One Page Dungeon</a>, press <kbd>J</kbd> there to save its JSON, then import it here (or drop the file on the page) and dig on from its entrance.</p>
     <input type="file" id="fileOPD" accept=".json,application/json" hidden>
     <div class="install-slot" data-button="btn alt" data-note="Its own window and icon, and it plays offline"></div>
@@ -167,6 +168,7 @@
     <button class="btn alt" id="bOverRestart">Dig this seed again</button>
     <button class="btn alt" id="bOverOPD">Export as One Page Dungeon JSON</button>
     <button class="btn alt" id="bOverGeo">Download map (GeoJSON)</button>
+    <button class="btn alt" id="bOverFoundry">Export to Foundry…</button>
     <button class="btn alt" id="bOverWalk">Walk the dungeon</button>
     <button class="btn alt" id="bOverAdventure">Adventure in this dungeon</button>
     <button class="btn ghost" id="bOverLook">Look at the dungeon</button>
@@ -180,6 +182,19 @@
     <a class="btn" id="mineLink" href="https://ingmmo.com/argentiera/" target="_blank" rel="noopener">Work the deeper seam in Argentiera ↗</a>
     <p class="hint" id="mineNote">Argentiera opens in a new tab, on ingmmo.com: a fantasy-flavoured mine of dwarven halls and glowing crystals, kept in its own save slot there.</p>
     <button class="btn ghost" id="bMineClose">Stay in the dungeon</button>
+  </div>
+</div>
+
+<div id="foundry" class="overlay" hidden>
+  <div class="sheet small">
+    <h2>Export to Foundry</h2>
+    <p>Play this dungeon on a virtual tabletop: walls, doors and torchlight come with it, a square is 5 feet.</p>
+    <p class="hint" id="foundrySummary"></p>
+    <button class="btn" id="bFoundryFile">Download the scene file (with this view)</button>
+    <button class="btn alt" id="bFoundryCode">Copy the scene code</button>
+    <textarea id="foundryCode" class="scene-code" rows="3" readonly aria-label="Scene code"></textarea>
+    <p class="hint">In Foundry VTT, with the <b>FantasyMaps Map Canvas</b> module (2.1 or later): Create Scene → <i>From one of our games</i>, then drop the file or paste the code. The file carries this dungeon as you see it; the code is shorter and gets a drawn map.</p>
+    <button class="btn ghost" id="bFoundryClose">Back</button>
   </div>
 </div>
 

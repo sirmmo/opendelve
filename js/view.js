@@ -835,6 +835,52 @@ export class View {
     this.applyShift();
   }
 
+  // A picture of the board seen straight from above, for a Foundry scene (js/foundry.js): the
+  // cells from (x0, y0), cols × rows of them, `px` pixels a cell (at most 4096 a side). The
+  // canvas is drawn at that size and read back in the same task, then put back as it was.
+  snapshotTopDown(x0, y0, cols, rows, px = 100, quality = 0.86) {
+    const k = Math.max(8, Math.min(px, 4096 / cols, 4096 / rows));
+    const w = Math.round(cols * k);
+    const h = Math.round(rows * k);
+    const cx = (x0 + cols / 2) * CELL;
+    const cz = (y0 + rows / 2) * CELL;
+    const cam = new THREE.OrthographicCamera((-cols * CELL) / 2, (cols * CELL) / 2, (rows * CELL) / 2, (-rows * CELL) / 2, 1, 200);
+    cam.position.set(cx, 100, cz);
+    cam.up.set(0, 0, -1);
+    cam.lookAt(cx, 0, cz);
+    const hidden = [this.markers, this.lore, this.ghost].filter((o) => o && o.visible);
+    for (const o of hidden) o.visible = false;
+    const fog = this.scene.fog;
+    this.scene.fog = null;
+    const sun = this.sun;
+    const shadowWas = { ...sun.shadow.camera };
+    const sunWas = sun.position.clone();
+    const targetWas = sun.target.position.clone();
+    const span = (Math.max(cols, rows) * CELL) / 2 + 6;
+    Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span, far: 300 });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.position.set(cx + 16, 34, cz + 12);
+    sun.target.position.set(cx, 0, cz);
+    const ratio = this.renderer.getPixelRatio();
+    let url;
+    try {
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(w, h, false);
+      this.renderer.render(this.scene, cam);
+      url = this.canvas.toDataURL('image/jpeg', quality);
+    } finally {
+      for (const o of hidden) o.visible = true;
+      this.scene.fog = fog;
+      Object.assign(sun.shadow.camera, { left: shadowWas.left, right: shadowWas.right, top: shadowWas.top, bottom: shadowWas.bottom, far: shadowWas.far });
+      sun.shadow.camera.updateProjectionMatrix();
+      sun.position.copy(sunWas);
+      sun.target.position.copy(targetWas);
+      this.renderer.setPixelRatio(ratio);
+      this.resize();
+    }
+    return url;
+  }
+
   // On a tall screen the HUD covers the top and the bottom: keep the scene centred in the
   // space between them by shifting the projection (picking follows, it uses the same matrix).
   setInsets(top, bottom) {

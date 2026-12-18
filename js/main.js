@@ -4,6 +4,8 @@ import { Fight } from './fight.js';
 import { dig, populate } from './adventure.js';
 import { importOPD, exportOPD, isOPD } from './opd.js';
 import { toGeoJSON } from './geojson.js';
+import { toFoundryScene, FOUNDRY_EXPORT } from './foundry.js';
+import { sceneCode, sceneFile, sceneFileName, sceneSummary } from './ofm-scene.js';
 import * as R from './rules.js';
 import { PIECES, ROOMS, STYLES, COMBOS, HOMES } from './pieces.js';
 import { keepForOffline } from './install.js';
@@ -991,6 +993,59 @@ function exportGeo() {
   download(`${fileName()}.geojson`, toGeoJSON(state, { origin }), 'application/geo+json');
 }
 
+// ---------- Foundry VTT: the dungeon as a scene (js/foundry.js) ----------
+
+let foundryScene = null;
+
+async function openFoundry() {
+  $('menu').hidden = true;
+  $('over').hidden = true;
+  try {
+    const u = new URL(location.href);
+    u.search = '?seed=' + encodeURIComponent(state.seed);
+    foundryScene = toFoundryScene(state, { title: state.opd?.title || `OpenDelve dungeon ${state.seed}`, link: u.href });
+  } catch (err) {
+    toast(String(err.message || err));
+    return;
+  }
+  const n = sceneSummary(foundryScene);
+  $('foundrySummary').textContent = `${n.size} squares · ${n.walls} walls · ${n.doors} doors · ${n.lights} lights`;
+  $('foundryCode').value = '…';
+  $('foundry').hidden = false;
+  $('foundryCode').value = await sceneCode(foundryScene);
+}
+
+function downloadFoundry() {
+  if (!foundryScene) return;
+  const [x0, y0] = foundryScene.origin;
+  const [cols, rows] = foundryScene.size;
+  let picture = null;
+  try {
+    picture = view.snapshotTopDown(x0, y0, cols, rows, 100);
+  } catch (err) {
+    console.warn('top-down picture', err);
+  }
+  const blob = new Blob([sceneFile(foundryScene, picture)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = sceneFileName(foundryScene);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+async function copyFoundryCode() {
+  const code = $('foundryCode').value;
+  try {
+    await navigator.clipboard.writeText(code);
+    toast('Scene code copied');
+  } catch {
+    $('foundryCode').select();
+    toast('Select the code and copy it');
+  }
+}
+
 async function importFile(file) {
   if (!file) return;
   let json;
@@ -1064,6 +1119,16 @@ $('fileOPD').onchange = (e) => {
 $('bExportOPD').onclick = exportMap;
 $('bOverOPD').onclick = exportMap;
 $('bGeo').onclick = exportGeo;
+$('bFoundry').onclick = openFoundry;
+$('bOverFoundry').onclick = openFoundry;
+$('bFoundryFile').onclick = downloadFoundry;
+$('bFoundryCode').onclick = copyFoundryCode;
+$('bFoundryClose').onclick = () => { $('foundry').hidden = true; };
+// Export to Foundry can be switched off (FOUNDRY_EXPORT in js/foundry.js, or ?foundry=off).
+if (!FOUNDRY_EXPORT || new URLSearchParams(location.search).get('foundry') === 'off') {
+  $('bFoundry').hidden = true;
+  $('bOverFoundry').hidden = true;
+}
 $('bOverGeo').onclick = exportGeo;
 window.addEventListener('dragover', (e) => {
   e.preventDefault();
@@ -1136,7 +1201,7 @@ $('bShare').onclick = async () => {
 $('bOverNew').onclick = () => startGame(randomSeed());
 $('bOverRestart').onclick = () => startGame(state.seed);
 $('bOverLook').onclick = () => { $('over').hidden = true; view.frame(state); };
-for (const id of ['help', 'menu', 'mine']) {
+for (const id of ['help', 'menu', 'mine', 'foundry']) {
   $(id).addEventListener('click', (e) => { if (e.target.id === id) $(id).hidden = true; });
 }
 
@@ -1160,7 +1225,7 @@ async function boot() {
   view.applyShift();
   if (!store.get(PREFIX + 'seenHelp')) $('help').hidden = false;
   view.start();
-  window.__opendelve = { get state() { return state; }, view, walker, fight, get adventure() { return adventure; }, startWalk, stopWalk, held, R, placeOption, rotate, pickPiece, enterSandbox, leaveSandbox, CELL, PIECES, importOPD, exportOPD, toGeoJSON, importFile };
+  window.__opendelve = { get state() { return state; }, view, walker, fight, get adventure() { return adventure; }, startWalk, stopWalk, held, R, placeOption, rotate, pickPiece, enterSandbox, leaveSandbox, CELL, PIECES, importOPD, exportOPD, toGeoJSON, importFile, toFoundryScene, openFoundry, get foundryScene() { return foundryScene; } };
 }
 
 boot().catch((err) => {
