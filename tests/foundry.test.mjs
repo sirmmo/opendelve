@@ -94,3 +94,25 @@ test('the share code goes there and back, and stays short', async () => {
   assert.match(sceneFileName(d), /^opendelve-.*\.foundry\.json$/);
   assert.ok(sceneSummary(d).doors > 0);
 });
+
+test('the 3d block: the furniture as the game\'s own CC0 models, on the site, where the props are', async () => {
+  const { existsSync } = await import('node:fs');
+  const d = toFoundryScene(saved);
+  const t = d['3d'];
+  assert.equal(t.base, 'https://ingmmo.com/opendelve/');
+  assert.deepEqual(t.walls.door, [0, 1.6]);
+  assert.ok(t.models.length > 0, 'models');
+  for (const m of t.models) {
+    assert.ok(existsSync(new URL(`../${m.src}`, import.meta.url)), `the file is in the game: ${m.src}`);
+    assert.ok(t.credits[m.credit], m.src);
+    assert.equal(t.credits[m.credit].licence, 'CC0-1.0');
+    assert.ok(m.x >= 0 && m.y >= 0 && m.x <= d.size[0] && m.y <= d.size[1], `inside the scene: ${m.src} ${m.x},${m.y}`);
+    assert.ok(m.scale > 0 && Number.isFinite(m.rot));
+  }
+  // a model stands near the prop the generator draws for it
+  for (const p of d.props.filter((q) => q.kind !== 'treasure')) {
+    assert.ok(t.models.some((m) => Math.hypot(m.x - p.x, m.y - p.y) < 1.2), `a model at ${p.kind} ${p.x},${p.y}`);
+  }
+  // the share code keeps it
+  assert.deepEqual((await readSceneCode(await sceneCode(d)))['3d'], t);
+});

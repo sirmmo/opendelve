@@ -4,8 +4,10 @@
 // ofm-map-canvas read it. Pure: no DOM, no three.js.
 //
 // A description is { format, source, title, ref, link, grid: {type, distance, units},
-// size: [cols, rows], ground, floors, lines, walls, lights, props, notes, background? }, every
-// length in grid spaces (x right, y down, origin at the scene's top-left corner). A share code
+// size: [cols, rows], ground, floors, lines, walls, lights, props, notes, background?, 3d? },
+// every length in grid spaces (x right, y down, origin at the scene's top-left corner). The
+// optional `3d` block (models, wall and level heights, a camera; CC0 and CC BY models only) is for
+// 3D Canvas in Foundry: ofm-map-canvas's docs/ofm-scene.md describes it. A share code
 // is "ofm1." + base64url(raw DEFLATE(JSON)), or "ofm1j." + base64url(JSON) where the browser
 // cannot compress; codes never carry the background picture, files may.
 

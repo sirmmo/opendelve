@@ -16,6 +16,29 @@ export const FOUNDRY_EXPORT = true;
 
 export const MARGIN = 1; // rock around the dungeon, in cells
 
+// The 3d block (3D Canvas in Foundry, through ofm-map-canvas): the rooms' furniture as the game's
+// own models, from the public site, every one CC0 (README, Credits).
+export const MODEL_BASE = 'https://ingmmo.com/opendelve/';
+export const CREDITS = {
+  kenney: { licence: 'CC0-1.0', text: '3D models by Kenney (https://kenney.nl), CC0: Mini Dungeon, Graveyard, Nature, Survival, Train and Tower Defense kits' },
+  kaykit: { licence: 'CC0-1.0', text: '3D models from the KayKit Dungeon Pack by Kay Lousberg (https://www.kaylousberg.com), CC0' },
+  quaternius: { licence: 'CC0-1.0', text: '3D models from the Ultimate Modular Ruins Pack by Quaternius (https://quaternius.com), CC0' },
+};
+// Wall heights in cells (a cell is 5 ft): ten-foot walls, doorways and the gates' bars.
+export const WALL_HEIGHTS = { wall: 2, edge: 2, door: [0, 1.6] };
+const WORLD_PER_CELL = 2; // the view's world units per cell (js/view.js CELL)
+// Parts of models (js/rooms.js PARTS) are no file of their own.
+const NO_FILE = new Set(['dungeon/bars', 'dungeon/cell-door']);
+
+// A model's file on the site and its credit, from the view's name for it.
+export function modelFile(m) {
+  if (NO_FILE.has(m)) return null;
+  const [dir, name] = m.includes('/') ? m.split('/') : ['props', m];
+  const ext = dir === 'kaykit' || dir === 'treasure' ? 'gltf' : 'glb';
+  const credit = dir === 'kaykit' || dir === 'treasure' ? 'kaykit' : dir === 'ruins' ? 'quaternius' : 'kenney';
+  return { src: `models/${dir}/${name}.${ext}`, credit };
+}
+
 // Light sources, in metres (D&D: a torch is bright to 20 ft, dim to 40 ft).
 export const LIGHTS = {
   torch: { bright_m: 6, dim_m: 12, color: '#ff9b40' },
@@ -72,6 +95,30 @@ function sideKey(x, y, d) {
   if (d === 2) return `${x - 1},${y},0`;
   if (d === 3) return `${x},${y - 1},1`;
   return `${x},${y},${d}`;
+}
+
+// A piece's items as models: the model's origin (its footprint's offset undone, as the view
+// stands it), turned with the piece, in scene cells; its turn clockwise seen from above.
+function placeModels(p, items, ox, oy) {
+  const L = shapeOf(p);
+  const cx = p.x + L.w / 2 - ox;
+  const cy = p.y + L.h / 2 - oy;
+  const rot = p.rot || 0;
+  const out = [];
+  for (const it of items) {
+    const f = modelFile(it.m);
+    if (!f) continue;
+    const ry = it.ry || 0;
+    const [fx, fz] = it.off || [0, 0];
+    let x = (it.x - (fx * Math.cos(ry) + fz * Math.sin(ry))) / WORLD_PER_CELL;
+    let z = (it.z - (fz * Math.cos(ry) - fx * Math.sin(ry))) / WORLD_PER_CELL;
+    for (let i = 0; i < rot; i++) [x, z] = [-z, x];
+    out.push({
+      ...f, x: r3(cx + x), y: r3(cy + z), z: r3((it.y || 0) / WORLD_PER_CELL),
+      rot: Math.round(rot * 90 - (ry * 180) / Math.PI), scale: r3((it.s || 1) / WORLD_PER_CELL), name: it.m,
+    });
+  }
+  return out;
 }
 
 // A piece's items (furniture, lights) in scene cells: from world units around the piece's
@@ -174,11 +221,13 @@ export function toFoundryScene(state, { title = null, link = null } = {}) {
   const props = [];
   const lights = [];
   const notes = [];
+  const models = [];
   for (const p of pieces) {
     const items = [...roomDressing(p)];
     const ruin = ruinDressing(p);
     items.push(...ruin.ruin, ...ruin.finds);
     const placed = placeItems(p, items, ox, oy);
+    models.push(...placeModels(p, items, ox, oy));
     let lit = false;
     for (const it of placed) {
       const k = itemKind(it.m);
@@ -218,6 +267,14 @@ export function toFoundryScene(state, { title = null, link = null } = {}) {
     lights,
     props,
     notes,
+    '3d': {
+      base: MODEL_BASE,
+      credits: CREDITS,
+      walls: WALL_HEIGHTS,
+      levels: [{ id: 0, name: 'Dungeon', floor: 0, ceiling: 2 }],
+      level: 0,
+      models,
+    },
   };
 }
 
